@@ -3,8 +3,9 @@ version: "v0.4"
 project:
   name: Bias certificates for the PTRS Poisson sampler
   description: >-
-    With the PTRS center shift 0.43, bins 16 and 35 impose incompatible
-    acceptance bounds at rates 26 and 26.01. At 26.01 the height changes
+    NumPy 2.5.4 uses the printed PTRS center shift of 0.43 in Generator.poisson.
+    At rates 26 and 26.01 this shift gives incompatible acceptance bounds
+    for bins 16 and 35. At 26.01 the height changes
     have opposite signs on whole bins and strict signs on explicit
     subintervals. Given strict area comparison, the accepted areas cannot
     be proportional to the prescribed areas. Identifying the latter with

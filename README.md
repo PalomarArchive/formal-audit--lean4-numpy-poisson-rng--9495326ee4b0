@@ -1,10 +1,12 @@
-# A classification of bias in the PTRS Poisson sampler, in Lean 4
+# A small bias in NumPy's Poisson sampler
 
 [![Lean Action CI](https://github.com/vltanh/lean4-numpy-poisson-rng/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-numpy-poisson-rng/actions/workflows/lean.yml?query=branch%3Amain)
 
-At rate 26, NumPy's Poisson proposal accepts **16 too often** and **35 too rarely** even with continuous uniform inputs and exact arithmetic. The odds of 16 against 35 rise by about **59.35 parts per million**. Retrying multiplies both accepted masses by the same factor, so it cannot restore the target odds.
+At some rates, the [algorithm behind NumPy 2.5.4's `Generator.poisson`](https://github.com/numpy/numpy/blob/v2.5.4/numpy/random/src/distributions/distributions.c#L570-L610) produces a mean slightly below the requested value. For `rng.poisson(26)`, the expected sum of a million draws falls short by about **7.43** even with independent continuous uniforms and exact arithmetic.
 
-Hörmann's parameter table puts the center at $\lambda+0.445$. The printed PTRS algorithm and [NumPy 2.5.4](https://github.com/numpy/numpy/blob/v2.5.4/numpy/random/src/distributions/distributions.c#L590) use $\lambda+0.43$. The number $0.43$ is also the shortcut's half-width. Keeping that width and using **0.445 for the center shift** gives the Poisson law for every $\lambda\ge10$ in the exact model.
+The discrepancy shows up in a [reproducible call](scripts/demo.py). In NumPy 2.3.5, `np.random.default_rng(3592692).poisson(26)` returns 16. The shortcut accepts the first proposal even though the full test would reject it. Over all proposals at this rate, the sampler accepts **16 too often** and **35 too rarely**. In the exact model, this raises the [odds of 16 versus 35](docs/results.md#theorem-1-at-rate-26) by about **59.35 parts per million**.
+
+The difference comes from a constant in the PTRS algorithm. Hörmann's parameter table puts the center at $\lambda+0.445$ and gives the shortcut a half-width of $0.43$. The printed pseudocode and [NumPy's implementation](https://github.com/numpy/numpy/blob/v2.5.4/numpy/random/src/distributions/distributions.c#L590) use $0.43$ for both. Keeping the width and using **0.445 for the center shift** gives the Poisson law for every $\lambda\ge10$ in the exact model.
 
 [Manuscript (PDF)](docs/paper/main.pdf) · [LaTeX](docs/paper/main.tex) · [Results and evidence](docs/results.md) · [Prior work](docs/prior-work.md) · [Affected integer rates](docs/data/integer_means.txt)
 
