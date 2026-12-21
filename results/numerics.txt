@@ -1,0 +1,3 @@
+k, absolute log-test error bound 16 6.59289433923e-13
+k, absolute log-test error bound 35 1.38504266435e-12
+All numerical bounds passed.

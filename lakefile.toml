@@ -1,0 +1,6 @@
+name = "poisson-ptrs"
+version = "1.0.0"
+defaultTargets = ["Poisson"]
+
+[[lean_lib]]
+name = "Poisson"

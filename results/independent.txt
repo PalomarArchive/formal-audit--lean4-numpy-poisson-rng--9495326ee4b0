@@ -1,0 +1,4 @@
+quadrature 16 2.851786709383297e-07
+quadrature 35 -3.532345271683307e-07
+quadrature odds ppm 59.35172352877771
+minimum sampled scaled log excess 0.290006683534626

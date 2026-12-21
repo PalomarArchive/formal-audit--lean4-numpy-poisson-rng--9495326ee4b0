@@ -1,0 +1,4 @@
+Shape certificate 1 7381
+Shape certificate -1 90
+Independently isolated 1670 nonempty rate intervals
+Union, integer rates and overlap counts verified Counter({(1, 0): 1665, (2, 0): 850, (0, 0): 783, (1, 1): 37, (0, 1): 4, (2, 1): 1})

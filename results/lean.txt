@@ -1,0 +1,10 @@
+'PTRS.wrong_returned_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PTRS.no_common_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PTRS.no_vertical_repair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PTRS.Sweep.atlas_sweep' depends on axioms: [propext, Quot.sound]
+'PTRS.obstruction_arithmetic' does not depend on any axioms
+'PTRS.interpolated_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PTRS.wrong_law_of_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PTRS.series_le_hi' depends on axioms: [propext, Quot.sound]
+'PTRS.At26.integer_witness' does not depend on any axioms
+'PTRS.At26.no_rational_scale' depends on axioms: [propext]
