@@ -1,14 +1,20 @@
-import Std
+module
+
+public import Std
+
+@[expose] public section
 
 /-! Finite certificate. Event code = 4*floor(10^9*lower endpoint bound) + tag.
 Tags 0/1 open/close an envelope loss and tags 2/3 open/close a squeeze gain.
 The first event is at 10, included. Each subsequent true endpoint is in the
 closed bracket [tick,tick+2]/10^9. The bridge from analytic root enclosures to
-these brackets is checked by verification/events.py, outside Lean. -/
+these brackets is checked by scripts/events.py, outside Lean. -/
 namespace PTRS.Sweep
 
+/-- Ticks per unit rate. -/
 def scale := 1000000000
 
+/-- Active bins, openings, union totals and validity flags at the last tick. -/
 structure State where
   last : Nat := 0
   loss : Nat := 0
@@ -22,6 +28,7 @@ structure State where
   ok : Bool := true
   deriving DecidableEq, Repr
 
+/-- Process a boundary and count integers in the preceding active span. -/
 def step (z : State) (code : Nat) : State :=
   let n := code / 4
   let op := code % 4
@@ -44,6 +51,7 @@ def step (z : State) (code : Nat) : State :=
     ok := z.ok && valid && (op != 1 || z.loss != 0) && (op != 3 || z.gain != 0)
       && l ≤ 2 && g ≤ 1 }
 
+/-- Fold the tagged boundaries from left to right. -/
 def run (z : State) (xs : List Nat) := xs.foldl step z
 
 theorem run_append (z : State) (xs ys : List Nat) :

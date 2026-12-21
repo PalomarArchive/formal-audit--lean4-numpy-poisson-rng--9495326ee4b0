@@ -1,4 +1,8 @@
-import Poisson.Constants
+module
+
+public import Poisson.Constants
+
+@[expose] public section
 
 /-! The actual two half-open candidate bins, including the signs of u.
 For output 16, u<0 and 16 ≤ centre - g(s) < 17.
@@ -8,18 +12,6 @@ open Scalar
 noncomputable section
 open Classical
 variable {R : Type} [Scalar R]
-
-def low (s : R) : Prop :=
-  z0 < s ∧ s ≤ half ∧ emb (centre.minus (q 17)) < g s ∧ g s ≤ emb (centre.minus (q 16))
-
-def high (s : R) : Prop :=
-  z0 < s ∧ s ≤ half ∧ emb ((q 35).minus centre) ≤ g s ∧ g s < emb ((q 36).minus centre)
-
-def shortcut (s : R) := if quick ≤ s then (v : R) else z0
-def cap (s : R) := if s < tail then s else unitH
-def raiseTo (l h : R) := if h < l then l else h
-def cut (c h : R) := if c < h then c else h
-def accept (k : Nat) (E s : R) := cut (cap s) (raiseTo (shortcut s) (H k E s))
 
 theorem raise_left (l h : R) : l ≤ raiseTo l h := by
   unfold raiseTo
@@ -63,7 +55,7 @@ theorem low_ok {E s : R} (he : ExpBox E) (hs : low s) :
   have ht : (tail : R) < rat 55 1000 := by exactQ
   have hcap : cap s = unitH := by
     have hnt : ¬s < tail := fun h => notLe h (weaken (ltTrans ht (low_s hs)))
-    exact if_neg hnt
+    exact ite_eq_right hnt
   have hp : (z0 : R) < rat 55 1000 := by exactQ
   have hhi := leLt (H_anti exp_lower_pos he.1 hp (weaken (low_s hs))) low_no_cap
   unfold accept cut
@@ -81,7 +73,7 @@ theorem high_ok {E s : R} (he : ExpBox E) (hs : high s) :
     · exact weaken hlt
     · exact zeroLe _
   unfold accept raiseTo
-  rw [if_neg (fun h => notLe h hsh)]
+  rw [ite_eq_right (fun h => notLe h hsh)]
   exact cut_right _ _
 
 /-- An entire open interval witnesses overacceptance. -/
@@ -96,8 +88,8 @@ theorem low_strict {E s : R} (he : ExpBox E) (l : quick < s) (r : s < rat 7005 1
      leTrans (g_anti hp (weaken l)) (weaken h₂)⟩
   have hlt := leLt (H_anti exp_lower_pos he.1 hp (weaken l)) low_quick
   have ht : (tail : R) < quick := by exactQ
-  have hc : cap s = unitH := if_neg (fun h => notLe h (weaken (ltTrans ht l)))
-  have hv : shortcut s = v := if_pos (weaken l)
+  have hc : cap s = unitH := ite_eq_right (fun h => notLe h (weaken (ltTrans ht l)))
+  have hv : shortcut s = v := ite_eq_left (weaken l)
   have hv1 : (v : R) < unitH := by exactQ
   refine ⟨hs, ?_⟩
   unfold accept
@@ -118,7 +110,7 @@ theorem high_strict {E s : R} (he : ExpBox E) (l : rat 6842 100000 < s)
      weaken (ltLe h₁ (g_anti (ltTrans hp l) (weaken r))),
      leLt (g_anti hp (weaken l)) h₂⟩
   have ht : (tail : R) < rat 6842 100000 := by exactQ
-  have hc : cap s = unitH := if_neg (fun h => notLe h (weaken (ltTrans ht l)))
+  have hc : cap s = unitH := ite_eq_right (fun h => notLe h (weaken (ltTrans ht l)))
   have hlt := ltLe high_cap (H_anti (exp_pos he) he.2 hs.1 (weaken r))
   refine ⟨hs, ?_⟩
   unfold accept

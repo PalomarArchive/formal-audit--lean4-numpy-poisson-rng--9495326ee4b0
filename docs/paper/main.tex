@@ -1,0 +1,513 @@
+\documentclass[11pt,letterpaper,reqno]{amsart}
+\usepackage[margin=1.02in,top=1.04in,bottom=1in,headsep=.24in,headheight=14pt]{geometry}
+\usepackage{amssymb,booktabs,xcolor}
+\definecolor{ink}{RGB}{14,75,101}
+\usepackage[colorlinks=true,allcolors=ink,pdfauthor={},pdftitle={A classification of bias in the PTRS Poisson sampler}]{hyperref}
+\usepackage{microtype}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\Pois}{\operatorname{Pois}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\head}[1]{\par\medskip\noindent\textbf{\color{ink}#1}\enspace}
+\newcommand{\ltwo}{\tfrac12}
+\newcommand{\Hh}{\mathcal H}
+\newcommand{\dd}{\,\mathrm d}
+\renewcommand{\arraystretch}{1.13}
+\setlength{\parskip}{2pt}
+\raggedbottom
+\title[Bias in the PTRS Poisson sampler]{A classification of bias in the PTRS Poisson sampler}
+\date{21 December 2026}
+\begin{document}
+\begin{abstract}
+NumPy's standard algorithm for generating Poisson counts can systematically undercount even with perfect random inputs and exact arithmetic. We identify all affected rates. They form 783 intervals containing 1,337 integers. The largest error in the probability of any event is less than 0.749 per million draws. The center shift differs between the parameter table and the pseudocode of a 1993 algorithm. SGCL documents the discrepancy and reports both acceptance errors. We prove that the table value repairs the sampler and characterize the full interval of valid real shifts in $[0,1]$. The proof combines a two-bin counterexample, certified real inequalities, and an independent root count. Lean checks the counterexample under explicit analytic hypotheses and the finite count from the boundary data.
+\end{abstract}
+\maketitle
+\section{Introduction}
+A call such as \code{rng.poisson(26)} requests an integer count with a specified distribution. The algorithm proposes a count and then decides whether to keep it. A shortcut sometimes keeps a count that the full test would reject. Elsewhere the test needs an acceptance probability above one. We show that both errors affect the returned law.
+
+H\"ormann's PTRS algorithm~\cite{H93} uses transformed rejection with a squeeze. Table 1 puts the center at $\lambda+.445$ and uses $.43$ as a half-width. Step 1 of PTRS uses $\lambda+.43$ for the center~\cite[Table 1 and Algorithm PTRS]{H92}. NumPy uses this latter formula at $\lambda\ge10$~\cite{NP}. We test the claim that the displayed transformation and shortcuts implement Poisson rejection sampling when the mass function is evaluated exactly.
+
+\begin{theorem}\label{th:main}
+Use independent continuous uniforms, real arithmetic, exact Poisson probabilities on $k\ge0$ and independent retries. Let $X_c$ denote the output of PTRS with center $\lambda+c$. For $\lambda\ge10$ the following assertions hold.
+\begin{enumerate}
+\item $X_{.445}\sim\Pois(\lambda)$. The valid real shifts in $[0,1]$ form a closed interval with endpoints near $.44498855$ and $.45534344$. Among shifts $c=j/10^6$ in $[0,1]$, universal exactness holds precisely for $444989\le j\le455343$.
+\item $\E X_{.43}\le\lambda$, with strict inequality exactly when the law is wrong. This occurs on 783 connected components containing 1,337 integers, the last of which is 1554. One component contains $[39.417,854.020]$. All rates above $1584.303$ are exact in this model.
+\item At $\lambda=26$ the total variation distance is between $4.33973249$ and $4.33973251$ times $10^{-7}$. Over all rates the maximum is between $7.48189$ and $7.48190$ times $10^{-7}$. The maximum mean shortfall is between $8.73673$ and $8.73675$ times $10^{-6}$.
+\end{enumerate}
+\end{theorem}
+\noindent
+The effect is small. At rate 26, a million draws have an expected sum about 7.43 counts too low, against a target standard deviation of 5,099. Section 2 proves bias locally. Sections 3--9 give the classification and bounds. Sections 10--12 distinguish executable behavior, formal scope and priority. Section 13 determines the exact interval of shifts. The claims concern the specific PTRS constants. The general change-of-variables theorem remains valid.
+
+\newpage
+
+\section{Two outcomes suffice at mean 26}
+Let $p_k=e^{-\lambda}\lambda^k/k!$ for $k\ge0$ and put $p_k=0$ otherwise. In each trial draw $u$ uniformly on $(-1/2,1/2)$ and $V$ independently on $(0,1)$. Set
+\[
+\begin{aligned}
+ b&=.931+2.53\sqrt{\lambda},& a&=.02483 b-.059,\\
+ M&=1.1239+1.1328/(b-3.4),& v&=.9277-3.6224/(b-2),\\
+ s&=\ltwo-|u|,& G_c(u)&=\lambda+c+u(2a/s+b).
+\end{aligned}
+\]
+Write $\alpha=1/M$, $k=\lfloor G_c(u)\rfloor$ and $H_c=\alpha p_k G'_c(u)$, where $G'_c=b+a/s^2$. The prescribed acceptance height is $H_c$. The implemented height for a nonnegative candidate is
+\[
+ T_c=\min\{C,\max\{L,H_c\}\},\qquad
+ L=v\,\mathbf 1_{\{s\ge.07\}},\qquad
+ C=\begin{cases}s&s<.013,\\1&s\ge.013.\end{cases}
+\]
+Reject negative candidates. By Section 4 none occur in the shortcut. Substitution on $I_k=\{u:k\le G_c(u)<k+1\}$ and summation over retries give
+\[
+ \int_{I_k} H_c\dd u=\alpha p_k,\qquad
+ A_k=\int_{I_k}T_c\dd u,\qquad
+ \Pr(X_c=k)=A_k/Z,\quad Z=\sum_j A_j .
+\]
+
+
+\head{A short counterexample.}
+At $c=.43$, $\lambda=26$, the program \code{cells.py} gives $16.9951<G_c<16.9952$, $H_c<.620<v$ for $u=-.4299$ inside the squeeze and $35.9967<G_c<35.9968$, $H_c>1.003$ for $u=.4317$. Both errors persist on intervals. Lean's \code{At26.integer\_witness} checks bin membership and height inequalities using $5.09901<\sqrt{26}<5.09902$ and Section 11's finite sums at 26. Within each bin $H$ decreases from $s=l$ to $s=h$.
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$k$ & $l$ & $h$ & $H(l)$ & $H(h)$\\ \midrule
+16 & .0581909960 & .0701681116 & .84525325 & .61863967\\
+35 & .0682560736 & .0840219668 & 1.00411143 & .72571331\\
+\bottomrule
+\end{tabular}
+\end{center}
+Thus $A_{16}>\alpha p_{16}$ and $A_{35}<\alpha p_{35}$. The retry factor $Z$ cancels in their odds.
+
+\head{Exact areas.}
+Put $g(s)=(1/2-s)(b+2a/s)$ and $m_k=\alpha p_k$. With $r=\sqrt{am_{35}/(1-bm_{35})}$ the errors $\Delta_k=A_k-m_k$ satisfy
+\[
+\begin{aligned}
+\Delta_{16}&=v(h-.07)-m_{16}[g(.07)-g(h)] &&\simeq 2.85178671\,10^{-7},\\
+\Delta_{35}&=r-l-m_{35}[g(l)-g(r)] &&\simeq-3.53234527\,10^{-7}.
+\end{aligned}
+\]
+Use $h$ from row 16 and $l$ from row 35. Indeed $H_{16}(.07)<v$ and $H_{35}(r)=1$. These formulas use $-g'=G_c'$. Their relative odds factor is $(1+\Delta_{16}/m_{16})/(1+\Delta_{35}/m_{35})$, between $1.00005935172$ and $1.00005935173$.
+
+\head{Returned probabilities.}
+Section 5 includes the tail in the normalization.
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+Count & Target probability & PTRS probability & Change per million\\ \midrule
+16 & .010648720896 & .010649073270 & $+0.35237$\\
+35 & .016526390147 & .016525956173 & $-0.43397$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+
+\newpage
+
+\section{Direction of the bias and a whole interval of failures}
+Fix $u$ giving a nonnegative candidate $k$ at shift $.43$. Increasing the shift to $.445$ either keeps $k$ or changes it to $k+1$. The derivative and both bounds $L,C$ stay fixed. Section 4 gives $L\le H_{.445}\le C$. If the bin changes then $H_{.445}/H_{.43}=p_{k+1}/p_k=\lambda/(k+1)$. For $k<m=\lfloor\lambda\rfloor$ this ratio is at least one, so $H_{.43}\le C$ and clipping can only raise the height. For $k\ge m$ it is at most one, so $H_{.43}\ge L$ and clipping can only lower the height. Negative candidates contribute zero.
+
+The mode itself cannot lose mass. At a crossing from $m$ to $m+1$,
+$|G_{.43}-\lambda-.43|\le.57$. Put $t=\lambda^{-1/2}$, $A=ta$, $B=tb$ and $D=B+A/s^2$. Then $s\ge s_0=1/2-.57t/B$. The elementary Stirling lower bound for $m!$ gives
+\[
+ H_{.43}\le\frac{B+A/s_0^2}{M\sqrt{2\pi(1-t^2)}}<1 .
+\]
+The last inequality uses 20 intervals in $t$ (Section 5), and $s_0>.4$. Consequently
+\[
+ Z(\E X_{.43}-\lambda)=\sum_{k\ge0}(k-\lambda)\Delta_k\le0.
+\]
+Every nonzero term is strictly negative. The first moment exists since $T_c\le H_c+L$ and the shortcut has bounded candidate range at fixed $\lambda$. Equality forces all $\Delta_k=0$ and yields the target law.
+
+\head{A witness for every real mean in $[41,853]$.}
+Choose the nearest integer
+\[
+ k=\operatorname{round}\big(\lambda+1.629636\sqrt{\lambda}+.85578\big).
+\]
+Write $z=t(k-\lambda)=1.629636+(.85578+e)t$, $|e|\le1/2$. At the right endpoint of this bin, $G_{.43}=k+1$. Solving the quadratic for $s$ gives
+\[
+ d=B/2-2A-z-.57t,\qquad s_*=(d+\sqrt{d^2+4AB})/(2B).
+\]
+The interval certificate in Section 5 gives $\log(\alpha p_k D(s_*)/t)>.04t^5$ for every such $t,e$. This is the left limit in bin $k$, so clipping removes a positive area. As $k>\lambda$, strict downward bias follows.
+
+The coefficients in the rounding rule were chosen numerically to track the center of a range of failing bins. Certification allows every rounding error in $[-.5,.5]$, including ties. It uses no assumption that the fitted center is optimal.
+
+\head{The printed factorial approximation.}
+Write $x=G_{.43}(u)$. In the interior of a nonnegative bin, away from $u=0$,
+\[
+ |(\log H)'(x)|=t\,\frac{2As}{(A+Bs^2)^2}
+ \le\frac{9t}{8\sqrt{3AB}}<2t .
+\]
+With $R=.04t^5$, the last $R/(2t)$ units in $x$ therefore lose at least $R^2/(8t)=.0002t^9$ of $m_k$ in relative terms. Integrate $1-e^{-y}\ge y/2$ for $y=R-2t(k+1-x)\in[0,R]$. The paper's two-term Stirling test increases $H$ by a factor at most $\exp(1/(1260k^5))$~\cite{DLMF}. The clipped height increases by at most that factor. Since $1/(1260k^5)<t^{10}/1260<.0002t^9$, this bin still loses mass. Bin 1 uses the exact table and cannot lose. Their odds still refute exact sampling, independently of how zero is handled.
+
+
+\newpage
+
+\section{Why the table shift works for all means}
+We prove $L\le H_{.445}\le C$ wherever the candidate is nonnegative and exclude negative candidates in the shortcut. This proves exactness at $.445$ by integration. Use $0<t\le1/\sqrt{10}$ and set
+\[
+ Y=(1/2-s)(B+2A/s),\qquad
+ z=t(k-\lambda)\in[\sigma Y-.555t,\ \sigma Y+.445t],\quad
+ \sigma=\operatorname{sign}(u).
+\]
+Either sign is allowed at zero. With $w=1+tz=k/\lambda$, $q=t^2/w$ and
+\[
+ \phi(y)=\int_0^1\frac{1-r}{1+ry}\dd r
+ =\frac{(1+y)\log(1+y)-y}{y^2},\qquad \phi(0)=1/2 ,
+\]
+put $F(z)=\log(D/M)-\frac12\log(2\pi w)-z^2\phi(tz)$. For $k\ge1$, Stirling's signed remainder bounds~\cite{DLMF} give
+\[
+ F_-=F-q/12\ \le\ F_*=F_-+q^3/360-q^5/1260
+ \ \le\ \log H\ \le\ F_+=F_-+q^3/360 .
+\]
+Here $F_*\ge F_-$ uses $q\le1$. These formulas extend continuously to $t=0$.
+
+\head{Shortcut.}
+For $s\ge.07$ the checks give $w>t^2$ at both endpoints, so $k>1$ throughout the relaxed interval. The second derivative of $F_-$ is $(-1+q/2-q^2/6)/w<0$. Checking $F_->\log v$ at both endpoints for each sign suffices. Using $.43$ subtracts only $.015$ from $G$, so its shortcut also has nonnegative candidates.
+
+\head{Upper bound.}
+For $\sigma=+1$, $s\ge.004$, and for $\sigma=-1$, $s\ge.07$, the same endpoint checks give $q<1$. The second derivative of $F_+$ adds $q^4/(30w)$ to that of $F_-$, so $F_+$ is concave. Take $z_0$ at the left endpoint for positive sign and the right endpoint for negative sign. The verifier bounds
+\[
+ F_+(z_0)+\max(0,\sigma t F_+'(z_0))<\log C
+\]
+by the tangent inequality. For negative sign and $.004\le s\le.07$ let $z_0=-Y+.445t$. If $1+tz_0<0$ there is no valid candidate. Otherwise use $p_k=(k+1)p_{k+1}/\lambda$, valid also at zero. Dropping the Stirling correction gives the upper bound $F(z+t)+\log(1+t(z+t))$. It is increasing up to $z_0$, since $z_0+t<0$ and the derivative at $x=z+t$ is $-\log(1+tx)/t+t/(2(1+tx))$. Check this bound at $z_0$.
+
+\head{Remote tails.}
+For $s\le.004$ we have $.051<A<.063$, $2.53\le B<2.83$, $D<.064/s^2$ and $r=|z|\ge.05/s$. For $w\ge.2$, Stirling and the integral for $\phi$ bound $p_k/t$ by $\exp[-r^2/(2(1+.317r))]$. For $0\le w<.2$, the Poisson Chernoff bound gives $p_k/t\le1.25r\exp(-r^2/2)$, smaller still since $r\ge12.5$. Thus
+\[
+ H/s\le .064s^{-3}\exp\!\left[-\frac{.05^2}{2s(s+.01585)}\right]<1 .
+\]
+The right side increases up to $.004$ by differentiation, where its logarithm is below $13.82-15.74$. For the negative tail, the Chernoff estimate follows by minimizing $\exp(\lambda(e^\theta-1)-\theta k)$ over $\theta\le0$ and using $\phi(tz)\ge1/2$. At $k=0$ take the limit as $\theta\to-\infty$. The factor $1.25r$ bounds $1/t$ because $tr=1-w>.8$. This completes the reduction to compact rectangles.
+
+
+\newpage
+
+\section{Reproducible interval certificates}
+The primary programs in this section use integers for all proof comparisons. The last digits printed for inspection are rounded. In \code{scripts/}, run \code{python3 verify.py} for the real-parameter inequalities and \code{python3 cells.py} for the integrated probabilities. Neither requires an external package.
+
+\head{Rectangles.}
+For the failure check take $t\in[.0342393,.156174]$, $e\in[-.5,.5]$, which includes all of Section 3. Evaluate $F_*-.04t^5$ at $s_*$, verifying $.013<s_*<.5$. For the repair take $0\le t\le.316228$, and split $s$ as below. Test both adjacent rules at a shared endpoint. The table records the terminal rectangles accepted by interval inequalities, with counts added across signs or endpoints when indicated.
+\begin{center}
+\begin{tabular}{llrr}
+\toprule
+Quantity certified & Second variable & Leaves & Max.\ depth\\ \midrule
+Strict failure margin & $e\in[-.5,.5]$ & 3,697 & 24\\
+Upper, positive sign & $s\in[.004,.013]$ & 13 & 6\\
+Upper, negative sign & $s\in[.004,.013]$ & 1,261 & 22\\
+Upper, negative sign & $s\in[.013,.07]$ & 144 & 14\\
+Upper, positive sign & $s\in[.013,.5]$ & 2,713 & 24\\
+Upper, negative sign & $s\in[.07,.5]$ & 746 & 16\\
+Lower, four endpoints & $s\in[.07,.5]$ & 612 & 23\\
+\bottomrule
+\end{tabular}
+\end{center}
+Write each test as $f>b$, where $b=0$ except for the nonnegative tangent adjustment in Section 4. On a box $Q$ the program first tries direct interval evaluation. Otherwise, for midpoint $x$ and coordinate radii $\rho_i$, it checks
+\[
+ \inf [f](x)>\sup [b](Q)+\sum_i\rho_i\sup_Q|[\partial_i f]|.
+\]
+Brackets denote enclosures. The mean value theorem proves sufficiency. Derivatives propagate by the chain rule. Inconclusive boxes are bisected with both children retained. Invalid domains cause further splitting or a hard failure. A box with only negative candidates on the far left needs no test. The mode bound uses 20 equal subintervals of $[0,.316228]$.
+
+\head{Arithmetic.}
+Endpoints are multiples of $10^{-24}$ rounded outwards by integer division and integer square root. For $\log x$, reduce by powers of two to $1\le x\le 2$ and sum $2\operatorname{atanh}((x-1)/(x+1))$ through degree 49. The tail is at most $2\cdot3^{-51}/(51(1-1/9))<10^{-24}$. Machin's formula for $\pi$ uses 20 terms per arctangent with alternating remainders. The integral shows that $\phi$ decreases and $\phi'$ increases. Evaluate at the endpoints, using the first 24 terms of $\sum_{j\ge0}(-y)^j/((j+1)(j+2))$ and of its derivative for $|y|\le.1$. Each tail is below $2\cdot10^{-24}$.
+
+\head{Completing the calculation at 26.}
+For each $0\le k<100$ the checker inverts $g$ at the bin edges, splitting at zero if needed. Monotonicity of $H$ and $H/s$ in $s$ leaves just the two errors of Section 2. For $k\ge100$, $1/s<4(k+1)$ follows from $g(s)\ge a/s-2a$. Hence $H/s<80(k+1)^3p_k<1$, by the value at 100 and decreasing ratios. Thus $Z=\alpha+\Delta_{16}+\Delta_{35}<\alpha$. Only 35 loses probability after normalization, so total variation is $p_{35}-A_{35}/Z$. The mean shortfall is $(10\Delta_{16}-9\Delta_{35})/Z$. This proves the bound at 26.
+
+\newpage
+\section{A sharp test for six-decimal corrections}
+\begin{theorem}\label{th:shift}
+Let $\mathcal C$ be the set of shifts in $[0,1]$ giving the target law at every rate $\lambda\ge10$. Then
+\[
+ [.444989,.455343]\subseteq\mathcal C\subseteq(.444988,.455344).
+\]
+In particular, the six-decimal classification in Theorem~\ref{th:main} is exact.
+\end{theorem}
+\begin{proof}
+Apply the verification in Section 4 twice, replacing $-.555,.445$ by $c-1,c$ at $c=.444989$ and $.455343$. The remote-tail argument uses only $\max(c,1-c)\le.57$ in the estimate for $|z|$. The program \code{shifts.py} checks the two endpoints. The numbers of terminal boxes in order of the rows of Section 5 after omitting its first row are
+\[
+ (13,1261,144,3973,746,618),\qquad
+ (13,1261,149,709,3200,553).
+\]
+At each $u$ the two extreme candidates differ by at most one. Every intermediate shift produces one of those two integers. Its prescribed height is therefore admissible, since the derivative and both shortcuts are independent of $c$.
+
+For the reverse inclusion consider the two bin edges below. Take the limiting height from \emph{inside} the indicated bin.
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$\lambda$ & $k$ & $c$ & $G_c$ at edge & certified lower bound on $\log H$\\ \midrule
+24.132846 & 33 & .444988 & 34 & $1.80\cdot10^{-7}$\\
+357.1614 & 327 & .455344 & 327 & $4.84\cdot10^{-8}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The lower bounds follow by inverting $g$ at distance $|G_c-\lambda-c|$ and evaluating $k\log\lambda-\lambda-\sum_{i=1}^k\log i+\log(G'_c/M)$ by Section 5. The threshold comparisons in the script use the weaker common bound $3\cdot10^{-8}$, which suffices. Moving $c$ further down in the first row or up in the second moves the edge farther from the center. Then $s$ decreases and $G'_c$ increases. Thus a positive width of the indicated bin loses area throughout the excluded range.
+
+To rule out cancellation, compare with $.445$ at the same $u$. For $c\le.444988$ the reference candidate is $k$ or $k+1$. Bin 33 at the first rate can only lose, while bin 1 cannot lose. For $c\ge.455344$ the reference candidate is $k$ or $k-1$. Bin 327 at the second rate can only lose, while bin 400 cannot lose. These statements use the ratios of consecutive Poisson probabilities. The reference transform exceeds one throughout the shortcut, so all these shifts preserve nonnegativity there. The two affected odds contradict exactness.
+\end{proof}
+
+\head{Scope of the correction.}
+Changing just the additive shift to $.445$ retains the original half-width, shortcut threshold and nominal efficiency. For admissible shifts the probability of acceptance in a trial is exactly $1/M$. The two real-valued boundary strips of width $10^{-6}$ left by Theorem~\ref{th:shift} are irrelevant to its grid claim.
+
+\newpage
+\section{All rates for the original shift}
+Set $c=.43$. The comparison with $.445$ confines every change to the final $.015$ of a unit bin in the $G_c$ coordinate. A loss is possible only for $k>\lfloor\lambda\rfloor$ and a gain only for $k<\lfloor\lambda\rfloor$. In the first case the affected end is on the positive side of $u$, in the second on the negative side. On the positive side the upper bound $H<s$ for $s\le.013$ follows by the tail argument of Section 4 with $c=.43$ and 13 interval boxes. For $s<.004$, $|z|\ge.05/s$ still holds.
+
+\head{Endpoint test.}
+Write $\sigma=1$ for a possible loss, $-1$ for a gain. Put $x=\sqrt\lambda$, $t=1/x$, $r=\sigma(k/x-x)>0$ and $s=s_*$ at the edge $G_c=k+1$. Then
+\[
+ D_0=b/2-2a-\sigma(k+.57-\lambda),\quad
+ s=\frac{D_0+\sqrt{D_0^2+4ab}}{2b},\qquad
+ F=\log\frac{b+a/s^2}{M}-\lambda+k\log\lambda-\log(k!).
+\]
+On the right, $H$ increases toward that edge, so loss occurs exactly for $F>0$. If the endpoint enters the outer tail, the bound at $.013$ precludes a loss there or before it. On the left, $H$ decreases toward the edge and the shortcut can operate on a positive interval exactly when $s>.07$. Thus gain occurs exactly when $s>.07$ and $J=\log v-F>0$. Equality at a single endpoint contributes no area.
+
+\head{Localization.}
+Evaluate the endpoint height at $z=\sigma Y-.57t$ in Section 4. The program \code{atlas.py} proves $F_+<0$ for the right side, or $F_->\log v$ on the left, unless $(t,r)$ lies strictly inside the indicated rectangle, with the original rate boundary retained.
+\begin{center}
+\begin{tabular}{lccrr}
+\toprule
+Side & $t$ & $r$ & boxes & candidate indices checked\\ \midrule
+Right & $(.024,1/\sqrt{10}]$ & $(1.60,2.05)$ &596& $16,\ldots,1823$\\
+Left & $(.12,.26)$ & $(1.90,2.02)$ &191& $7,\ldots,70$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $r=Y-\sigma .57t$. A box is discarded only when fully inside the exceptional rectangle or when the required inequality is certified. Substitution in $k=x^2+\sigma rx$ gives the conservative integer ranges. At fixed $k$ invert the $r$ endpoints by $x=(\sqrt{r^2+4k}-\sigma r)/2$ and impose $\lambda\ge10$. Keeping the extra rates allowed by dropping the $t$ restriction is harmless, since the tests there are direct.
+
+\head{Root isolation.}
+At each such $k$, enclose $\log(k!)$ by summing logarithms. Subdivide in $\lambda$, using the interval and centered tests of Section 5 to prove a fixed sign. When the derivative excludes zero, endpoint signs suffice and a sign change isolates a simple root. Bisect these roots to width at most $10^{-11}$. On the left, intersect the positive sets for $J$ and $s-.07$. This algorithm accepts no inconclusive leaf.
+
+\newpage
+\section{Independent proof of the count}
+The second calculation, \code{audit.py}, uses neither the fixed-point arithmetic nor the derivatives of the first. It reads the proposed brackets and proves there are no other roots relevant to the union. All derivatives here are in $x=\sqrt{\lambda}$ at fixed $k$. Put $D_u=b+a/s^2$ and $D_x^0=b'+a'/s^2$. Implicit differentiation of $g(s)=\sigma(k+.57-x^2)$ gives
+\[
+ \begin{aligned}
+ s'&=\{2\sigma x+(1/2-s)(b'+2a'/s)\}/D_u,\\
+ s''&=(2\sigma-2D_x^0s'+2a(s')^2/s^3)/D_u,\\
+ D_u'&=D_x^0-2as'/s^3,\qquad
+ D_u''=6a(s')^2/s^4-4a's'/s^3-2as''/s^3,\\
+ F'&=D_u'/D_u-M'/M+2\sigma r,\\
+ F''&=D_u''/D_u-(D_u'/D_u)^2-M''/M+(M'/M)^2-4-2\sigma rt .
+ \end{aligned}
+\]
+The verifier bounds these expressions with $D_u,D_u',D_u''$ each multiplied by $t$ after differentiation. It uses 42-digit decimal intervals expanded by one representable step at each end after each rounded operation. Logarithms and square roots use correctly rounded decimal operations. It computes the logarithm of the integer factorial directly and uses the rationalized quadratic root for $s$.
+
+\begin{center}
+\begin{tabular}{lcccr}
+\toprule
+Side & $t$ & $r$ & bounds & boxes\\ \midrule
+Right & $[.023,.317]$ & $[1.599,2.051]$ & $F''<-2$ & 7,381\\
+Left & $[.1,.27]$ & $[1.899,2.021]$ & $J'>.4,\ s'<0$ & 90\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both rectangles enclose the full index-specific domains. On the right, two sign changes with positive values between them exhaust all possibilities by strict concavity. At $k=16$ the left boundary is 10 and already positive. To exclude a whole domain, at an interior point $y$ check
+\[
+ F(x)\le F(y)+F'(y)(x-y)-(x-y)^2\le F(y)+F'(y)^2/4<0.
+\]
+Newton steps only select $y$. On the left, $J$ increases while $s-.07$ decreases. The gate $s=.07$ is a quadratic in $x$ since $a,b$ are affine in $x$. Checking $J$ there or checking endpoint signs excludes empty intersections.
+
+\head{The resulting union.}
+Each $k=16,\ldots,1650$ has one loss interval and each $k=9,\ldots,43$ one gain interval. The 3,340 endpoint brackets are disjoint, separated by more than $.000203$. Sweeping them in order gives 783 components of total length between $1338.97448536$ and $1338.97448538$. The longest runs from $39.4166669161\ldots$ to $854.0202668000\ldots$. The last runs from $1584.2776214731\ldots$ to $1584.302968048\ldots$. Endpoints are excluded except 10. Exactly 1,337 integers are included. The three integer rates with an invalid shortcut are 26, 32 and 45. At most two bins lose and one gains at any rate. All three occur together, for example at $51.915$.
+
+\newpage
+\section{Uniform bounds on probability and mean errors}
+For an active bin let $\delta_k=\Delta_k/\alpha$, $d_k=|\delta_k|$, $s$ be its endpoint from Section 7 and $p=p_k$. Put $Q=F$ for loss and $Q=J$ for gain. If $\rho$ is the $s$-coordinate where the height equals one or $v$, respectively, define
+\[
+ z=s/\rho=\sqrt{1+(1+bs^2/a)(e^{-\sigma Q}-1)},\qquad h=s/.07.
+\]
+For loss, the crossing is between the overheight end and the region where the shifts $.43$ and $.445$ give the same bin. For gain, it may precede the shortcut gate. Integration gives the nonnegative formulas
+\[
+ d_k=\frac{pa}{s}
+ \begin{cases}
+ (1-z)^2,&\text{loss},\\
+ (z-1)^2-(z-h)_+^2/h,&\text{gain}.
+ \end{cases}
+\]
+Indeed the integrand divided by $\alpha$ is $pa|s'^{-2}-\rho^{-2}|$ in the integration coordinate $s'$. Integrate from $s$ to $\rho$ for loss and from $\max\{\rho,.07\}$ to $s$ for gain. Agreement on the first $.985$ of the bin prevents any missing contribution. For a gain, $z,h\ge1$ and the bracket is increasing in each argument, by differentiation on either side of $z=h$.
+
+\head{Normalization.}
+Let $P$ and $N$ be the sums of the positive and negative magnitudes, respectively, and $\eta=P-N$. The final probabilities equal $(p_k+\delta_k)/(1+\eta)$. Hence
+\[
+ \lambda-\E X_{.43}=\frac{\sum_k|\lambda-k|d_k}{1+\eta},\qquad
+ d_{\rm TV}\le\frac{\max(P,N)}{1+\eta}.
+\]
+For the bound, on any event the sum of $\delta_k$ lies in $[-N,P]$ and the subtracted term is $\eta$ times its target probability. For a single active bin, use the exact distance $(1-p)d_k/(1+\eta)$.
+
+\head{Extremum certificate.}
+Split at the root brackets, covering each active span from the lower bound of the starting endpoint to the upper bound of the ending endpoint. These spans overlap only in the root brackets and include the true spans. On each box enclose $s$ and $p$ from the endpoints by monotonicity. On the right $s'>0$ by Section 8. Bound $F$ below by its endpoint minimum and above by the smaller of its midpoint tangent maximum and the quadratic bound in Section 8. On the left use the monotonicity of $J$. Truncate $Q$ below at zero and $h$ below at one when enclosing extensions past a boundary. Use outward decimal intervals also for $\exp$. Subdivide until both upper bounds in Theorem~\ref{th:main} hold. The program \code{extremes.py} accepts 4,655 boxes, maximum depth 20.
+\begin{center}
+\begin{tabular}{rll}
+\toprule
+Rate & Active bins & Certified lower bound\\ \midrule
+14.879749 & loss 22 & $d_{\rm TV}>7.48189\,10^{-7}$\\
+28.434728 & gain 18, loss 38 & $\lambda-\E X_{.43}>8.73673\,10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The areas vanish continuously at switch points, so the maxima exist on the remaining compact range. Together with the shift classification in Section 13 this proves Theorem~\ref{th:main}.
+
+\newpage
+
+\section{A NumPy trace and finite precision}
+The following actual call on NumPy 2.3.5 with PCG64 returns 16.
+\begin{center}
+\code{np.random.default\_rng(3592692).poisson(26)}
+\end{center}
+Replaying its first two uniforms gives
+\[
+\begin{aligned}
+ u&=-.42984740036302327,& s&=.07015259963697673,\\
+ G_{.43}&=16.99888911670538,& V&=.6208281199950079,\\
+ H_{.43}&=.6188604297332980,& v&=.6215347572356771.
+\end{aligned}
+\]
+Thus $H<V<v$. The shortcut accepts 16 while the full test rejects it. The script \code{demo.py} also checks that the generator consumed exactly this pair by comparing the resulting states. A single seed demonstrates the branch. The integration proves the distributional result.
+
+\head{A robust odds bound.}
+Take independent uniforms on $\{0,1/N,\ldots,(N-1)/N\}$, $N=2^{53}$. Use the NumPy 2.5.4 expression order for PTRS and \code{random\_loggam}~\cite{NP}. Assume binary64 evaluation, exact floor, at most $10^{-15}$ relative error in constants, arithmetic and square root, and absolute error at most $10^{-14}$ for each positive-argument logarithm encountered in the two cells. These assumptions allow ordinary round-to-nearest evaluation. Allow arbitrary accept or reject choices on the two zero-input lines. In this model the odds inflation for 16 against 35 remains between 59 and 60 parts per million.
+
+\begin{proof}
+Off the zero lines, $u$ and $s$ are exact multiples of $1/N$ representable in binary64. Even at $s=1/N$ the candidate fits a signed 64-bit integer. Use round-to-nearest for the exactly representable shifts by $1/2$. The program \code{numerics.py} encloses the parameter expressions, using a multiplicative interval $1\pm10^{-15}$ for arithmetic. For positive sums it encloses the ratio of computed to true value by the hull of the summand ratios before final rounding. Writing the perturbed transform as a multiple of $G$ plus an offset yields
+\[
+ |\widehat G-G|\le10^{-13}|G|+10^{-11}.
+\]
+Thus a membership change for either bin requires $G$ within $2\cdot10^{-11}$ of one of its two edges. Their total preimage length per bin is less than $7\cdot10^{-12}$ since $G'>13$. Changes at the $s$ thresholds affect strips of width at most $2\cdot10^{-13}$ each.
+
+On the common parts of the cells, $-37<\log V\le0$ and $0<\log G'<6$. Enclosing the ten-coefficient recurrence for \code{random\_loggam} at 17 and 36 and comparing against $\sum_{j=1}^k\log j$ bounds the total error of the log test by $10^{-10}$. The shortcut height changes by less than $10^{-12}$. A displaced log threshold changes a clipped column height by at most $\exp(10^{-10})-1<2\cdot10^{-10}$.
+
+Rounding a vertical interval to the grid costs at most $2/N$. Each ideal bin height, extended by zero, has total variation at most 5, by monotonicity on either side of the shortcut boundary. Thus its horizontal sum differs from the integral by at most $5/N$. Including zero lines and rounding strip endpoints, $30/N$ covers all grid terms. Each $A_k$ therefore moves by less than $10^{-9}$. Substituting independent errors of this size into the odds formula gives $[59.16,59.55]$ parts per million, rounded outwards.
+\end{proof}
+The bound is conditional on the stated input model and error limits. A fixed seed determines a single stream, and individual math libraries can differ.
+
+
+\newpage
+
+\section{Mixtures and formal verification}
+\head{The error survives mixing.}
+Suppose a random rate $\Lambda\ge0$ has finite mean. Given the rate, use the exact small-rate Poisson algorithm for $\Lambda<10$ and the original shift with exact masses otherwise. For the resulting count $X$, Theorem~\ref{th:main} and conditioning give
+\[
+ \E\Lambda-\E X
+ =\E\!\left[\Lambda-\E(X\mid\Lambda)\right]\ge0 .
+\]
+The inequality is strict exactly when the rate has positive probability in the union of Section 8. In particular, for every $n>0$, $0<p<1$, an exact gamma draw with shape $n$ and scale $(1-p)/p$ has positive density on $[41,853]$. Consequently the gamma mixture of Poisson draws underlying NumPy's \code{Generator.negative\_binomial}~\cite{NP} has
+\[
+ \E X < n(1-p)/p
+\]
+in this model. This is a strict sign result. The difference can be arbitrarily small. It assumes an exact gamma draw and unbounded arithmetic, and gives no blanket bound on discrepancies for finite-precision gamma generators.
+
+\head{An obstruction using only rational numbers.}
+A second witness uses $\lambda=26.01=(51/10)^2$. Here $a,b,M,v$ are rational. Let $s_l=.07002$ on the left and $s_r=.06845$ on the right, and set $W_k(s)=(\lambda^k/k!)(b+a/s^2)$. Cross multiplication gives
+\[
+ \begin{aligned}
+ 16&<\lambda+.43-g(s_l)<17,\qquad 35<\lambda+.43+g(s_r)<36,\\
+ W_{16}(s_l)&<v\,W_{35}(s_r).
+ \end{aligned}
+\]
+No positive multiplier $d$ can meet both $v\le dW_{16}(s_l)$ and $dW_{35}(s_r)\le1$. Thus changing the normalization alone cannot make the prescribed height admissible. This obstruction requires no evaluation of the exponential.
+
+\head{A second proof of unequal odds.}
+Put $T=\sum_{i=0}^{64}\lambda^i/i!$ and $U=T+\lambda^{64}/64!$. Then $T<e^\lambda<U$ since all successive ratios after term 64 are below $1/2$. Replacing $e^\lambda$ by any $E\in[T,U]$, put $H_k=W_k/(ME)$. The same rational calculations and monotonicity give
+\[
+ \begin{array}{lcl}
+ k=16 & s>.055, & H_k(.055)<1,\quad H_k(.07)<v,\\
+ k=35 & .067<s<.085, & H_k(.085)>v,\quad H_k(.0685)>1.
+ \end{array}
+\]
+The first bin contains $(.07,.07005)$ and the second contains $(.06842,.0685)$ in their respective $s$ coordinates. Consequently the first height can only increase and the second can only decrease, with uniform strict gaps on the indicated intervals. Section 2's odds argument applies.
+
+\head{What Lean verifies.}
+Lean 4.37.1 checks the closed rational obstruction, the order argument for both whole bins and the impossibility of a common normalization. It proves the bracket for $E$ from its characterization as the supremum of partial sums of order at least 64. The area proof takes a nonnegative scalar structure, strict area comparison and two ideal unit-bin integrals as hypotheses. For ordinary nonnegative reals, use truncated subtraction. Strict comparison follows by adding a positive step on the witness interval to lower sums. The integral identities follow from Section 2. The conclusion rules out a common multiplier for the accepted areas.
+
+The kernel evaluates the finite sweep over the encoded events, including ordering, overlap limits, component and integer totals. The conversion from root brackets to events, the continuous estimates, the real instance of the analytic hypotheses and the C implementation are outside Lean. Theorems~\ref{th:main}, \ref{th:shift} and~\ref{th:threshold} use analytic arguments and interval computations outside the formalization.
+
+\newpage
+\section{Prior work and the precise claim}
+\head{Historical scope.}
+The 1992 preprint~\cite{H92} gives a numerical design for the Poisson envelope. It separates the center shift $.445$ from the shortcut half-width $.43$. The companion algorithm PTRD uses $.445$ for both candidate formulas. In the shorter algorithm PTRS, Step 1 has $.43$ instead. The journal paper~\cite[p.~43]{H93} also prints $.43$ there. We follow the preprint and NumPy in permitting zero. The two-bin disproof uses positive outcomes only. The December 1992 companion preprint~\cite[Table 2 and Section 4.2]{Comp} again uses $.445$ for the shift and $.43$ for the half-width, and discusses exactness for ideal uniforms. H\"ormann and Derflinger~\cite{HD} explain the general construction. Its domination requirement is precisely what fails for the displayed PTRS constants.
+
+The paper recommends PTRS over $10\le\lambda\le10^7$ on numerical grounds. It acknowledges the use of an approximation. There is no theorem there asserting a zero total variation error for every floating-point machine. What fails is the mathematical validity of the prescribed envelope and squeeze, even with an exact probability oracle. Whether the discrepancy is tolerable for a particular simulation depends on its error budget.
+
+\head{Why the original comparison could miss this.}
+The original test compared outputs at powers of ten with a version using recursively computed probabilities and no shortcuts~\cite[Table 2]{H93}. If both programs share a transform, both clip $H>1$ since the vertical coordinate is at most one. At all those rates the squeeze causes no gain by Section 8. A comparison with a shared transform can therefore agree exactly in real arithmetic even when both samplers are biased. The constants in the historical executable are unknown.
+
+\head{Separate approximation error.}
+If the printed two-term factorial approximation itself is used at all $k\ge10$, then even with the shift corrected the exact target law is impossible at any fixed $\lambda\ge10$ in real arithmetic. Indeed it multiplies the ideal height by $e^{\epsilon_k}$, where $0<\epsilon_k<1/(1260k^5)$ by the strict Stirling remainder~\cite{DLMF}. Throughout a sufficiently distant right bin, $s=\Theta(1/k)$ by the formula for $g$, and the modified height is $O(k^2p_k)=o(1/k)$. Thus neither bound intervenes and $A_k/(\alpha p_k)=e^{\epsilon_k}$. These ratios exceed one and converge to one. They cannot be a common normalizer. This observation concerns an acknowledged approximation. Section 3 proves that the larger, central error persists with that approximation.
+
+\head{Implementation evidence.}
+The city-library contract~\cite{City} chooses $.43$. SGCL~\cite{SGCL} identifies the discrepancy, reports excess height near $14.05$ and a squeeze violation near $28.45$, and uses $.445$. Its tests discuss integrated mass distortion and check the table shift at selected rates and squeeze crossings. Its description of continuous failure from 10 past 1000 is too broad. At $10.5$ neither error occurs, by Section 8. The first component ends below $10.249$ and the next begins above $10.563$.
+
+Keeler~\cite{K} discusses zero. NumPy issue 31986~\cite{Issue} concerns large-rate cancellation. Other libraries use $.43$~\cite{Other}. Boost's PTRD~\cite{Boost} and the PTRS example of Bhattacharyya et al.~\cite{Lachesis} use $.445$. Sarkar, Chakraborty and Meel~\cite{SCM} bound statistical distance for binomial sampling.
+
+The table shift, local violations and numerical evidence of mass distortion have precedents. The present results give a proof using returned odds, the union of affected rates, uniform error bounds and the exact interval of admissible shifts. The literature search through 21 December 2026 found no earlier proof of this classification.
+\newpage
+\section{The exact interval of real shifts}
+\begin{theorem}\label{th:threshold}
+The set $\mathcal C$ in Theorem~\ref{th:shift} is a closed interval $[c_-,c_+]$.
+Its endpoints satisfy
+\[
+\begin{aligned}
+ .4449885496229810250270783&<c_-<.4449885496229810250270785,\\
+ .4553434417197787394310636&<c_+<.4553434417197787394310638.
+\end{aligned}
+\]
+The lower endpoint is determined by bin 33 on the right, the upper by bin 327 on the left.
+\end{theorem}
+\begin{proof}
+Write $d=.444988$, $e=.455344$. The program \code{thresholds.py} verifies the lower shortcut and both outer tails at $d,e$ by Section 4. These bounds persist at intermediate shifts by interpolation. It also verifies $H\le1$ on the negative side for $.013\le s\le.07$ at both extremes.
+
+For the remaining upper bound, the largest height on either side of a bin occurs at its edge farthest from the center. On the right that edge is $k+1$, taken as a limit from inside. On the left it is $k$. The edge height increases with distance from the center. Hence the worst comparison is at $d$ on the right and $e$ on the left, even if the edge there enters a tail where we have a stronger bound. Use $\sigma,x,t,r,Y$ of Sections 4 and 7. At the edge, $z=\sigma Y+(c-\mathbf1_{\{\sigma=1\}})t$. Check $F_+<0$ at the worst extreme by Section 5, except in boxes wholly within the following windows.
+\begin{center}
+\begin{tabular}{lcccr}
+\toprule
+Side & $\lambda$ & $r$ & $k$ & terminal boxes\\ \midrule
+Right & $(23,25)$ & $(1.78,1.83)$ & $(32,34)$ & 2,802\\
+Left & $(330,385)$ & $(1.575,1.62)$ & $(299,360)$ & 2,349\\
+\bottomrule
+\end{tabular}
+\end{center}
+For each surviving integer $k$ maximize the exact log-height $F$ on the closed $x$ interval corresponding to the full indicated $r$ range. This interval is independent of $c$. In Section 8 replace $.57$ in the displacement by $\mathbf1_{\{\sigma=1\}}-c$. With $t$ in $[.19,.22]$ and $[.05,.06]$ respectively, 64 and 24 boxes verify $.013<s<.5$ and $F''<-1$ throughout the respective $10^{-6}$ strips of Theorem~\ref{th:shift}. The program checks these $t$ ranges contain each required domain. The maximum is continuous and strictly monotone in the shift because the height is so pointwise on this compact interval.
+
+At an interior $y$ the maximum lies between $F(y)$ and $F(y)+F'(y)^2/2$. For each critical bin these bounds give opposite strict signs at the two displayed shift bounds, with positive then negative derivative at the two $x$ endpoints throughout the bracket. Each threshold is therefore the unique shift there with $F=F'=0$ at the maximum. Even at the less favorable end of the bracket all other candidate bins have negative maxima. This proves admissibility throughout $[c_-,c_+]$.
+
+Beyond either threshold, use the maximizing rate at the threshold. The critical edge moves strictly farther out, so the corresponding bin loses area. These rates lie in $(23,25)$ and $(330,385)$, respectively. The bin comparisons with 1 and 400 in Section 6 apply unchanged over these windows. They exclude exactness everywhere else in $[0,1]$.
+\end{proof}
+
+\newpage
+\section*{Reproducibility}
+The \href{https://github.com/vltanh/lean4-numpy-poisson-rng}{repository} uses Lean 4.37.1 and Python 3. From its root run \code{lake build}, then \code{lake env lean scripts/Audit.lean} and \code{bash scripts/check.sh}. The Python programs are in \code{scripts/}, the Lean library in \code{Poisson/} and the data in \code{docs/data/}. The optional \code{\texttt{-{}-}extras} argument runs the NumPy trace, quadrature, optimization and numerical contact checks.
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Claim & Verification files\\ \midrule
+Bin areas and finite-grid estimates & \code{cells.py}, \code{numerics.py}\\
+Global envelope and shift interval & \code{verify.py}, \code{shifts.py}, \code{thresholds.py}\\
+All biased rates and secondary root count & \code{atlas.py}, \code{audit.py}\\
+Uniform error bounds & \code{extremes.py}\\
+Bin witnesses and scale obstruction & \code{Integer.lean}, \code{Geometry.lean}\\
+Bin inequalities and area comparison & \code{Bins.lean}, \code{Law.lean}, \code{Series.lean}\\
+Finite count & \code{events.py}, \code{Sweep.lean}, \code{Events.lean}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The files \code{witnesses.csv} and \code{components.csv} give lower and upper bounds for each endpoint. A decimal in these files bounds an endpoint and should not be substituted for its exact value in a boundary case. Use the strict tests of Section 7 to resolve such cases.
+
+\head{Implementation.}
+The correction replaces $.43$ by $.445$ only in the final addition to the candidate. A regression test can check both interior points from Section 2 against the admissible height range. The change affects seeded streams. Stream compatibility requires a separate decision.
+
+\begin{thebibliography}{99}
+\bibitem{H93} W. H\"ormann, \href{https://doi.org/10.1016/0167-6687(93)90997-4}{The transformed rejection method for generating Poisson random variables}, \emph{Insurance Math. Econom.} \textbf{12} (1993), 39--45. Algorithm PTRS, p.~43.
+\bibitem{H92} W. H\"ormann, \href{https://research.wu.ac.at/ws/portalfiles/portal/18953249/document.pdf}{The transformed rejection method for generating Poisson random variables}, WU Vienna, Preprint 2 (1992), Table 1 and Algorithm PTRS.
+\bibitem{NP} NumPy developers, \href{https://github.com/numpy/numpy/blob/v2.5.4/numpy/random/src/distributions/distributions.c}{Distribution samplers, NumPy 2.5.4}, functions \code{random\_poisson\_ptrs}, \code{random\_poisson}, \code{random\_loggam} and \code{random\_negative\_binomial}. See also the \href{https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.poisson.html}{Poisson} and \href{https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.negative_binomial.html}{negative binomial} API descriptions.
+\bibitem{DLMF} NIST, \emph{Digital Library of Mathematical Functions}, \href{https://dlmf.nist.gov/5.11}{Section 5.11(i)--(ii)}, expansion 5.11.1 and signed remainder bound.
+\bibitem{K} H. P. Keeler, \href{https://hpaulkeeler.com/simulating-poisson-random-variables-with-large-means/}{Simulating Poisson random variables with large means}, section on PTRS.
+\bibitem{Issue} NumPy, \href{https://github.com/numpy/numpy/issues/31986}{Issue 31986}, variance inflation in Poisson sampling for large rates (2026).
+\bibitem{Comp} W. H\"ormann, \href{https://doi.org/10.57938/521e116d-f596-401d-91ae-6c3cdd62902b}{New generators of normal and Poisson deviates based on the transformed rejection method}, WU Vienna, Preprint 4 (1992), Table 2 and Section 4.2.
+\bibitem{HD} W. H\"ormann and G. Derflinger, \href{https://research.wu.ac.at/ws/portalfiles/portal/19844793/document.pdf}{The transformed rejection method for generation random variables, an alternative to the ratio of uniforms method}, WU Vienna, Preprint 10 (1994).
+\bibitem{SCM} U. Sarkar, S. Chakraborty and K. S. Meel, \href{https://arxiv.org/abs/2506.12061}{Assessing the quality of binomial samplers: A statistical distance framework}, arXiv:2506.12061 (2025).
+\bibitem{Other} Poisson candidate formulas in \href{https://github.com/pytorch/pytorch/blob/v2.8.0/aten/src/ATen/native/Distributions.cpp#L98}{PyTorch 2.8.0, CPU}, \href{https://github.com/tensorflow/tensorflow/blob/v2.20.0/tensorflow/core/kernels/random_poisson_op.cc#L214}{TensorFlow 2.20.0, CPU} and \href{https://github.com/jax-ml/jax/blob/jax-v0.4.35/jax/_src/random.py#L1401}{JAX 0.4.35}. The comparison concerns the center shift only.
+\bibitem{Boost} Boost.Random, \href{https://github.com/boostorg/random/blob/boost-1.88.0/include/boost/random/poisson_distribution.hpp}{Poisson distribution}, PTRD implementation in \code{poisson\_distribution.hpp}.
+\bibitem{City} city-library, \href{https://github.com/dweigend/city-library/blob/bf186c6f85823870044642df273ad7acf878b70e/docs/development/random-exponential-poisson-contract.md#L17-L23}{High-mean PTRS closure}, 6 November 2026.
+\bibitem{SGCL} SGCL, \href{https://github.com/pebal/sgcl/blob/760c97f5b0e91effa497c715fb4cf83eb571d60c/docs/sgcl/math/random/next_poisson.md#L40-L44}{Notes on next\_poisson}, \href{https://github.com/pebal/sgcl/blob/760c97f5b0e91effa497c715fb4cf83eb571d60c/tests/math/random.cpp#L462-L472}{test power} and \href{https://github.com/pebal/sgcl/blob/760c97f5b0e91effa497c715fb4cf83eb571d60c/tests/math/random.cpp#L677-L815}{method conditions}, 19 December 2026.
+\bibitem{Lachesis} R. Bhattacharyya, S. Chakraborty, Y. Pote, U. Sarkar and S. Sen, \href{https://arxiv.org/abs/2512.06458}{Instance dependent testing of samplers using interval conditioning}, Fig.~4. See the \href{https://github.com/uddaloksarkar/lachesis/blob/84eef8dfe58bd25614ac72cc346a0efb23aeb640/samplers/poisson.py#L35-L53}{Poisson sampler}.
+\end{thebibliography}
+\end{document}

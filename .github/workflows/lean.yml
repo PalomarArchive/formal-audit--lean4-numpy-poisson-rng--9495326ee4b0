@@ -1,0 +1,51 @@
+name: Lean Action CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
+        with:
+          build: true
+      - name: Audit the library and check the statement index
+        run: |
+          lake env lean scripts/Audit.lean | diff -u docs/results/lean.txt -
+          python3 scripts/check_sync.py
+        shell: bash
+      - name: Compare the statements and replay the proofs
+        run: lake env lake comparator --config=Palomar/comparator.json
+  certificates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reproduce the interval calculations and plot
+        run: |
+          JOBS=2 bash scripts/check.sh
+          python3 scripts/figure.py | diff -u docs/figures/bins.svg -
+        shell: bash
+  paper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Typeset the manuscript
+        working-directory: docs/paper
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-xetex texlive-fonts-recommended lmodern
+          mkdir -p ../../.lake/paper
+          for pass in 1 2 3; do
+            xelatex -interaction=nonstopmode -halt-on-error -output-directory=../../.lake/paper main.tex
+          done
+          if grep -E 'undefined references|undefined citations|Overfull' ../../.lake/paper/main.log; then exit 1; fi

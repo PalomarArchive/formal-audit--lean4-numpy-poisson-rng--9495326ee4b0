@@ -1,6 +1,11 @@
 name = "poisson-ptrs"
 version = "1.0.0"
-defaultTargets = ["Poisson"]
+keywords = ["math"]
+defaultTargets = ["Poisson", "Palomar"]
 
 [[lean_lib]]
 name = "Poisson"
+
+[[lean_lib]]
+name = "Palomar"
+roots = ["Palomar.Challenge", "Palomar.Solution"]

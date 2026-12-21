@@ -1,0 +1,33 @@
+{
+  "challenge_module": "Palomar.Challenge",
+  "solution_module": "Palomar.Solution",
+  "definition_names": [],
+  "theorem_names": [
+    "PTRSCertificate.integer_witness",
+    "PTRSCertificate.no_rational_scale",
+    "PTRSCertificate.root_correct",
+    "PTRSCertificate.obstruction_arithmetic",
+    "PTRSCertificate.no_vertical_repair",
+    "PTRSCertificate.low_ok",
+    "PTRSCertificate.low_strict",
+    "PTRSCertificate.high_ok",
+    "PTRSCertificate.high_strict",
+    "PTRSCertificate.area_signs",
+    "PTRSCertificate.no_common_scale",
+    "PTRSCertificate.wrong_returned_law",
+    "PTRSCertificate.series_le_hi",
+    "PTRSCertificate.exp_box_of_series",
+    "PTRSCertificate.wrong_law_of_series",
+    "PTRSCertificate.no_loss",
+    "PTRSCertificate.no_gain",
+    "PTRSCertificate.floor_between",
+    "PTRSCertificate.interpolated_height",
+    "PTRSCertificate.atlas_sweep"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

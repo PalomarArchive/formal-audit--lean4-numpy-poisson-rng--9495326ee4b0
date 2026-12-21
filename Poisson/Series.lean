@@ -1,6 +1,10 @@
-import Poisson.Law
+module
 
-/-! A natural-number proof for every truncation of the exponential series.
+public import Poisson.Law
+
+@[expose] public section
+
+/-! A natural-number bound for exponential series truncations of order at least 64.
 The analytic input is the specification of E as a supremum of partial sums. -/
 namespace PTRS
 open Scalar
@@ -44,7 +48,7 @@ theorem frac_den (a d : Nat) (h : 0 < d) : (q a d).d = d := by
 theorem series_den (n : Nat) : (series n).d = denom n :=
   frac_den _ _ (denom_pos n)
 
-/-- Arithmetic certificate on all partial sums, including the extra term. -/
+/-- Each partial sum from order 64 on lies below the upper endpoint. -/
 theorem series_le_hi (n : Nat) (h : 64 ≤ n) : ¬ Q.below eHi (series n) := by
   have u : seriesNum n * denom 64 ≤ (seriesNum 64 + 2601^64) * denom n :=
     Nat.le_trans (Nat.mul_le_mul_right _ (Nat.le_add_right _ _)) (all_upper n h)
@@ -57,11 +61,6 @@ theorem series_le_hi (n : Nat) (h : 64 ≤ n) : ¬ Q.below eHi (series n) := by
   exact Nat.mul_le_mul_right _ u
 
 variable {R : Type} [Scalar R]
-/-- E is the least upper bound of the partial sums from order 64 onwards. -/
-def ExpSeries (E : R) : Prop :=
-  (∀ n, 64 ≤ n → emb (series n) ≤ E) ∧
-  (∀ u : R, (∀ n, 64 ≤ n → emb (series n) ≤ u) → E ≤ u)
-
 theorem exp_box_of_series {E : R} (e : ExpSeries E) : ExpBox E := by
   refine ⟨e.1 64 (Nat.le_refl _),e.2 _ ?_⟩
   intro n h

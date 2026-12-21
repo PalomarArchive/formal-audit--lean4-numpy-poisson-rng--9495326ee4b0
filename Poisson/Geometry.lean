@@ -1,16 +1,14 @@
-import Poisson.Law
+module
+
+public import Poisson.Law
+
+@[expose] public section
 
 namespace PTRS
 open Scalar
 set_option maxHeartbeats 1000000
 
-/-- No quantification over an abstract scalar here. Fraction comparisons
-are inequalities on natural numbers. These are the two bin checks and the
-strict ordering of the two incompatible scale constraints. -/
-def displacementQ (s : Q) : Q :=
-  ((q 1 2).minus s).times (bQ.plus (((q 2).times aQ).ratio s))
-def slopeQ (s : Q) : Q := bQ.plus (aQ.ratio (s.times s))
-
+/-- The samples lie in the claimed bins and force incompatible scale constraints. -/
 theorem obstruction_arithmetic :
     let l := q 7002 100000
     let r := q 6845 100000
@@ -44,11 +42,9 @@ noncomputable section
 open Classical
 variable {R : Type} [Scalar R]
 
-def clip (l u h : R) := cut u (raiseTo l h)
-
 theorem no_clip {l u h : R} (a : l ≤ h) (b : h ≤ u) : clip l u h = h := by
   unfold clip cut raiseTo
-  rw [if_neg (fun e => notLe e a), if_neg (fun e => notLe e b)]
+  rw [ite_eq_right (fun e => notLe e a), ite_eq_right (fun e => notLe e b)]
 
 theorem no_loss {l u h good : R} (a : h ≤ good) (b : good ≤ u) :
     h ≤ clip l u h := by
@@ -60,7 +56,7 @@ theorem no_loss {l u h good : R} (a : h ≤ good) (b : good ≤ u) :
 theorem no_gain {l u h good : R} (a : good ≤ h) (b : l ≤ good) :
     clip l u h ≤ h := by
   unfold clip raiseTo
-  rw [if_neg (fun e => notLe e (leTrans b a))]
+  rw [ite_eq_right (fun e => notLe e (leTrans b a))]
   exact cut_right _ _
 
 theorem interpolated_height {l u : R} {x a b c d : Nat}

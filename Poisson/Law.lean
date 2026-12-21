@@ -1,23 +1,13 @@
-import Poisson.Bins
+module
 
-/-! Order interface for areas. We use only strict comparison on a subinterval.
-The real-area argument and the change of variable are given in the
-paper. No equality about either of the two *computed* masses is a premise. -/
+public import Poisson.Bins
+
+@[expose] public section
+
+/-! Strict area comparison on a subinterval gives opposite errors in bins 16 and 35. -/
 namespace PTRS
 open Scalar
 variable {R : Type} [Scalar R]
-
-/-- The comparison rule needed of integration on a bounded bin. For the ordinary
-lower integral this follows by adding a uniform positive step function
-on the witness interval. We restrict to functions bounded on the bin. -/
-def BoundedOnBin (B : R → Prop) (f : R → R) : Prop :=
-  ∃ C : R, ∀ s, B s → f s ≤ C
-
-def StrictArea (B : R → Prop) (A : (R → R) → R) : Prop :=
-  ∀ f g : R → R, BoundedOnBin B f → BoundedOnBin B g →
-    (∀ s, B s → f s ≤ g s) →
-    (∃ l r u v : R, l < r ∧ u < v ∧
-      ∀ s, l < s → s < r → B s ∧ f s ≤ u ∧ v ≤ g s) → A f < A g
 
 theorem accepted_bounded (B : R → Prop) (k : Nat) (E : R) :
     BoundedOnBin B (accept k E) := by
@@ -46,8 +36,8 @@ theorem area_signs {E : R} (he : ExpBox E) {A B : (R → R) → R}
       have hq : (z0 : R) < quick := by exactQ
       refine ⟨(low_strict he l r).1, H_anti exp_lower_pos he.1 hq (weaken l), ?_⟩
       have ht : (tail : R) < quick := by exactQ
-      have hc : cap s = unitH := if_neg (fun h => notLe h (weaken (ltTrans ht l)))
-      have hv : shortcut s = v := if_pos (weaken l)
+      have hc : cap s = unitH := ite_eq_right (fun h => notLe h (weaken (ltTrans ht l)))
+      have hv : shortcut s = v := ite_eq_left (weaken l)
       unfold accept
       rw [hc,hv]
       unfold cut
@@ -64,7 +54,7 @@ theorem area_signs {E : R} (he : ExpBox E) {A B : (R → R) → R}
       intro s l r
       have hs := (high_strict he l r).1
       have ht : (tail : R) < rat 6842 100000 := by exactQ
-      have hc : cap s = unitH := if_neg (fun h => notLe h (weaken (ltTrans ht l)))
+      have hc : cap s = unitH := ite_eq_right (fun h => notLe h (weaken (ltTrans ht l)))
       refine ⟨hs, ?_, H_anti (exp_pos he) he.2 hs.1 (weaken r)⟩
       unfold accept
       rw [hc]
@@ -89,10 +79,8 @@ theorem wrong_returned_law {E : R} (he : ExpBox E) {A B : (R → R) → R}
   rw [←ideal16, ←ideal35]
   exact no_common_scale he ha hb
 
-def W (k : Nat) (s : R) := emb (weight k) * jac s
-
 /-- An obstruction independent of M, exp and integration. The two prescribed
-heights cannot both be admissible for ANY positive vertical scaling. -/
+heights cannot both be admissible for any positive vertical scaling. -/
 theorem no_vertical_repair (c : R) (hc : z0 < c) :
     low (rat 7002 100000 : R) ∧ high (rat 6845 100000 : R) ∧
     ¬ (v ≤ c * W 16 (rat 7002 100000) ∧ c * W 35 (rat 6845 100000) ≤ unitH) := by

@@ -1,4 +1,8 @@
-import Poisson.Order
+module
+
+public import Poisson.Order
+
+@[expose] public section
 
 /-! Exact arithmetic at lambda = 2601/100. The square root is 51/10.
 All constants below are fractions of natural numbers. -/
@@ -7,52 +11,11 @@ open Scalar
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 4096
 
-def lambdaQ := q 2601 100
-def rootQ := q 51 10
-
 theorem root_correct :
     let x := Q.times rootQ rootQ
     x.n * lambdaQ.d = lambdaQ.n * x.d := by decide
 
-def bQ := (q 931 1000).plus ((q 253 100).times rootQ)
-def aQ := ((q 2483 100000).times bQ).minus (q 59 1000)
-def invAlpha := (q 11239 10000).plus
-    ((q 11328 10000).ratio (bQ.minus (q 34 10)))
-def vQ := (q 9277 10000).minus ((q 36224 10000).ratio (bQ.minus (q 2)))
-def centre := lambdaQ.plus (q 43 100)
-def fac : Nat → Nat
-  | 0 => 1
-  | n+1 => (n+1) * fac n
-
-/-- lambda^k / k! -/
-def weight (k : Nat) := q (2601^k) (100^k * fac k)
-
-/-- Numerator of the sum through term n over denominator 100^n * n!. -/
-def seriesNum : Nat → Nat
-  | 0 => 1
-  | n+1 => 100*(n+1)*seriesNum n + 2601^(n+1)
-
-def series (n : Nat) := q (seriesNum n) (100^n * fac n)
-def eLo := series 64
-def eHi := eLo.plus (weight 64)
-
 variable {R : Type} [Scalar R]
-/-- An enclosure, not an oracle for the desired result. The tail after term 64
-is smaller than term 64 because all further ratios are < 1/2. -/
-def ExpBox (E : R) := emb eLo ≤ E ∧ E ≤ emb eHi
-
-def a : R := emb aQ
-def b : R := emb bQ
-def v : R := emb vQ
-def half : R := rat 1 2
-def quick : R := rat 7 100
-def tail : R := rat 13 1000
-def z0 : R := rat 0
-def unitH : R := rat 1
-def g (s : R) := (half - s) * (b + (rat 2 * a) / s)
-def jac (s : R) := b + a / (s*s)
-def factor (k : Nat) := (weight k).ratio invAlpha
-def H (k : Nat) (E s : R) := (emb (factor k) / E) * jac s
 
 /-- Fold exact constants in the scalar model, then reduce in the Lean kernel. -/
 macro "exactQ" : tactic => `(tactic| (

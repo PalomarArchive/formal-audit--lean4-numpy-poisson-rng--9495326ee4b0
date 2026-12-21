@@ -1,5 +1,7 @@
-import Poisson.Law
-import Poisson.Events
-import Poisson.Geometry
-import Poisson.Series
-import Poisson.Integer
+module
+
+public import Poisson.Law
+public import Poisson.Events
+public import Poisson.Geometry
+public import Poisson.Series
+public import Poisson.Integer

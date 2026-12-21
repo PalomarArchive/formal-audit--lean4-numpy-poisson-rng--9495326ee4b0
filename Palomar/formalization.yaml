@@ -1,0 +1,215 @@
+version: "v0.4"
+
+project:
+  name: Bias certificates for the PTRS Poisson sampler
+  description: >-
+    With the PTRS center shift 0.43, bins 16 and 35 impose incompatible
+    acceptance bounds at rates 26 and 26.01. At 26.01 the height changes
+    have opposite signs on whole bins and strict signs on explicit
+    subintervals. Given strict area comparison, the accepted areas cannot
+    be proportional to the prescribed areas. Identifying the latter with
+    the scaled target masses rules out a common retry normalization.
+    A separate finite calculation evaluates the boundary sweep on the
+    supplied data. The global rate and shift classifications use interval
+    calculations outside Lean.
+  authors: [The-Anh Vu-Le]
+  responsible_maintainers:
+    - name: The-Anh Vu-Le
+      github: vltanh
+  license: Apache-2.0
+
+classification:
+  arxiv: [stat.CO, math.PR, math.NA]
+  msc2020: ["65C10", "65G30", "60E05"]
+
+sources:
+  - title: A classification of bias in the PTRS Poisson sampler
+    type: manuscript
+    authors: [The-Anh Vu-Le]
+    location: docs/paper/main.pdf
+    relationship: formalizes
+    note: >-
+      Sections 2 and 11 supply the bin witnesses and conditional normalization
+      argument. Sections 3 and 6 supply the comparison and interpolation
+      principles. Section 8 supplies the boundary data for the finite sweep.
+  - title: The transformed rejection method for generating Poisson random variables
+    type: article
+    authors: [Wolfgang Hörmann]
+    location: https://doi.org/10.1016/0167-6687(93)90997-4
+    relationship: background
+    note: Table 1 and PTRS Step 1 give different center shifts.
+  - title: The transformed rejection method for generating Poisson random variables
+    type: preprint
+    authors: [Wolfgang Hörmann]
+    location: https://research.wu.ac.at/ws/portalfiles/portal/18953249/document.pdf
+    relationship: background
+    note: The 1992 WU preprint specifies the squeeze, outer cap and zero convention.
+  - title: NumPy 2.5.4 distribution routines
+    type: software
+    location: https://github.com/numpy/numpy/blob/v2.5.4/numpy/random/src/distributions/distributions.c#L590
+    relationship: background
+    note: The model uses the candidate shift and shortcuts in random_poisson_ptrs.
+  - title: SGCL next_poisson documentation and method tests
+    type: software
+    location: https://github.com/pebal/sgcl/blob/760c97f5b0e91effa497c715fb4cf83eb571d60c/docs/sgcl/math/random/next_poisson.md#L40-L44
+    relationship: background
+    note: >-
+      SGCL reports both local violations and chooses 0.445. Its test notes
+      describe integrated mass distortion and finite checks of that choice.
+      See docs/prior-work.md for the distinction between these reports,
+      the formal comparison and the classification in the manuscript.
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Partial formalization. At 26 the unconditional results concern rational
+    root and finite Taylor bounds, bin membership comparisons and exclusion
+    of a nonnegative rational multiplier. At 26.01 the obstruction is rational.
+    The pointwise and area theorems quantify over a nonnegative scalar model.
+    They require a bracket for the exponential or its least-upper-bound
+    specification. Strict comparison of bounded functions on each bin is
+    an explicit area hypothesis. The target-mass conclusions require the
+    ideal integral identities. Interpolation uses scaled natural numbers.
+    The finite sweep checks the supplied list of tagged ticks, including
+    separation, overlap limits and integer totals.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6"]
+      framework: Codex CLI 0.178.0
+      tool_setup: >-
+        Lean 4.37.1 and Std, kernel reduction of rational comparisons and
+        boundary blocks, Comparator, NanoDa and con-ron, Python fixed-point
+        and decimal intervals, Tectonic and formalize-math-paper 4.8.1.
+      cost:
+        wall_time: not tracked across the original development
+        spend_usd: not tracked
+        hardware: local machine
+      prompting_notes: Check the manuscript against the proofs and document the evidence for each result.
+  spend_usd: not tracked
+  notes: The development and review record is in docs/CREDITS.md.
+
+fidelity:
+  divergences: >-
+    The formal conclusion is an obstruction to proportionality. Real integration,
+    the exponential interpretation, change of variables and the probabilistic
+    retry argument are external. The sweep evaluates concrete data without
+    proving that the ticks represent all real roots. Theorems 1, 2 and 3
+    of the manuscript, the uniform error bounds, factorial approximation,
+    gamma mixture, finite-precision model and executable behavior are outside
+    the compared theorems.
+review:
+  status: agent-reviewed
+  reviewers:
+    - Automated comparison of the bin hypotheses, root brackets and manuscript
+    - Automated literature and source-code review of the PTRS precedents
+  notes: The reviews are automated. No independent human review is claimed.
+
+alignment:
+  namespace: PTRSCertificate
+  statements:
+    - source: "§2, short counterexample"
+      lean: PTRSCertificate.integer_witness
+      module: Palomar.Solution
+      status: proved
+      note: Rational bounds at 26 for bins 16 and 35.
+    - source: "§2, short counterexample"
+      lean: PTRSCertificate.no_rational_scale
+      module: Palomar.Solution
+      status: proved
+      note: The relaxed restrictions exclude every p/d with p natural and d positive.
+    - source: "§11, rational obstruction"
+      lean: PTRSCertificate.root_correct
+      module: Palomar.Solution
+      status: proved
+      note: The square root used at 26.01 is 51/10.
+    - source: "§11, rational obstruction"
+      lean: PTRSCertificate.obstruction_arithmetic
+      module: Palomar.Solution
+      status: proved
+      note: Bin inequalities and the strict cross-product inequality.
+    - source: "§11, rational obstruction"
+      lean: PTRSCertificate.no_vertical_repair
+      module: Palomar.Solution
+      status: proved
+      note: No positive scalar multiplier satisfies the shortcut and cap constraints.
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.low_ok
+      module: Palomar.Solution
+      status: proved
+      note: No loss in bin 16 for any E in the bracket.
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.low_strict
+      module: Palomar.Solution
+      status: proved
+      note: Strict gain on (0.07, 0.07005).
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.high_ok
+      module: Palomar.Solution
+      status: proved
+      note: No gain in bin 35 for any E in the bracket.
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.high_strict
+      module: Palomar.Solution
+      status: proved
+      note: Strict loss on (0.06842, 0.0685).
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.area_signs
+      module: Palomar.Solution
+      status: proved
+      note: Opposite strict area inequalities given ExpBox and StrictArea.
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.no_common_scale
+      module: Palomar.Solution
+      status: proved
+      note: Nonproportional areas under the comparison hypotheses.
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.wrong_returned_law
+      module: Palomar.Solution
+      status: proved
+      note: Substitution of the assumed ideal area identities.
+    - source: "§11, exponential series"
+      lean: PTRSCertificate.series_le_hi
+      module: Palomar.Solution
+      status: proved
+      note: Bound for each truncation of order at least 64.
+    - source: "§11, exponential series"
+      lean: PTRSCertificate.exp_box_of_series
+      module: Palomar.Solution
+      status: proved
+      note: Enclosure given the supremum property.
+    - source: "§11, unequal odds"
+      lean: PTRSCertificate.wrong_law_of_series
+      module: Palomar.Solution
+      status: proved
+      note: Target-mass obstruction given ExpSeries, StrictArea and ideal area identities.
+    - source: "§3, clipping comparison"
+      lean: PTRSCertificate.no_loss
+      module: Palomar.Solution
+      status: proved
+      note: The upper comparison excludes loss.
+    - source: "§3, clipping comparison"
+      lean: PTRSCertificate.no_gain
+      module: Palomar.Solution
+      status: proved
+      note: The lower comparison excludes gain.
+    - source: "§6, interpolation"
+      lean: PTRSCertificate.floor_between
+      module: Palomar.Solution
+      status: proved
+      note: Intermediate floor on a common grid.
+    - source: "§6, interpolation"
+      lean: PTRSCertificate.interpolated_height
+      module: Palomar.Solution
+      status: proved
+      note: Preservation of endpoint acceptance bounds on that grid.
+    - source: "§8, resulting union"
+      lean: PTRSCertificate.atlas_sweep
+      module: Palomar.Solution
+      status: proved
+      note: Final state on the explicit encoded boundary list.

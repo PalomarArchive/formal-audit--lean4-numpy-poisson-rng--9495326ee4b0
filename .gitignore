@@ -6,3 +6,5 @@ __pycache__/
 *.out
 *.fls
 *.fdb_latexmk
+/notes/
+.ruff_cache/
