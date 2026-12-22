@@ -1,6 +1,6 @@
 # A small bias in NumPy's Poisson sampler
 
-[![Lean Action CI](https://github.com/vltanh/lean4-numpy-poisson-rng/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-numpy-poisson-rng/actions/workflows/lean.yml?query=branch%3Amain)
+[![Lean Action CI](https://github.com/formal-audit/lean4-numpy-poisson-rng/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/formal-audit/lean4-numpy-poisson-rng/actions/workflows/lean.yml?query=branch%3Amain)
 
 At some rates, the [algorithm behind NumPy 2.5.4's `Generator.poisson`](https://github.com/numpy/numpy/blob/v2.5.4/numpy/random/src/distributions/distributions.c#L570-L610) produces a mean slightly below the requested value. For `rng.poisson(26)`, the expected sum of a million draws falls short by about **7.43** even with independent continuous uniforms and exact arithmetic.
 

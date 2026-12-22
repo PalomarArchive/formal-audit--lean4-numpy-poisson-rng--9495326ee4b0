@@ -1,6 +1,6 @@
 # Credits
 
-The-Anh Vu-Le maintains the repository. The [manuscript and proof sources](https://github.com/vltanh/lean4-numpy-poisson-rng/commit/874c8279c894cc8bf97a8024abc52c2db7b414eb) contain the PTRS analysis, rational witnesses, interval calculations and rate data. [Prior work](prior-work.md) describes Hörmann's algorithm and the implementation evidence from SGCL and other projects.
+The-Anh Vu-Le maintains the repository. The [manuscript and proof sources](https://github.com/formal-audit/lean4-numpy-poisson-rng/commit/874c8279c894cc8bf97a8024abc52c2db7b414eb) contain the PTRS analysis, rational witnesses, interval calculations and rate data. [Prior work](prior-work.md) describes Hörmann's algorithm and the implementation evidence from SGCL and other projects.
 
 ## Integration and review on 21 December 2026
 
