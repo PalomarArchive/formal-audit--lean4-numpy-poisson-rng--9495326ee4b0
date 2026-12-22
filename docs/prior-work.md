@@ -65,7 +65,7 @@ The [executed trace](results/demo.txt) uses NumPy 2.3.5. The finite-grid analysi
 
 ## Formal precedents
 
-[Mathlib's Poisson measure](https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Distributions/Poisson/Basic.html) defines the target law on the natural numbers and proves distributional properties. [SampCert](https://arxiv.org/abs/2412.01671) formalizes probabilistic programs in Lean, including retry loops and discrete Laplace and Gaussian generators. [Continuous-Eris](https://arxiv.org/abs/2605.13526) gives Rocq proofs for exact continuous samplers. These developments concern the target measure or sampler correctness. The [Challenge](../Palomar/Challenge.lean) isolates the algebraic obstruction, conditional area comparison and finite sweep in Lean's standard library. No earlier formalization of this PTRS obstruction surfaced in the searches.
+[Mathlib's Poisson measure](https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Distributions/Poisson/Basic.html) defines the target law on the natural numbers and proves distributional properties. [SampCert](https://arxiv.org/abs/2412.01671) formalizes probabilistic programs in Lean, including retry loops and discrete Laplace and Gaussian generators. [Continuous-Eris](https://arxiv.org/abs/2605.13526) gives Rocq proofs for exact continuous samplers. These developments concern the target measure or sampler correctness. The [Challenge](../Palomar/Challenge.lean) isolates the algebraic obstruction, inequalities between Lebesgue integrals on the affected bins and the finite sweep. No earlier formalization of this PTRS obstruction surfaced in the searches.
 
 ## Search record and limits
 

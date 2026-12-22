@@ -413,12 +413,14 @@ Put $T=\sum_{i=0}^{64}\lambda^i/i!$ and $U=T+\lambda^{64}/64!$. Then $T<e^\lambd
  k=35 & .067<s<.085, & H_k(.085)>v,\quad H_k(.0685)>1.
  \end{array}
 \]
-The first bin contains $(.07,.07005)$ and the second contains $(.06842,.0685)$ in their respective $s$ coordinates. Consequently the first height can only increase and the second can only decrease, with uniform strict gaps on the indicated intervals. Section 2's odds argument applies.
+Clipping can only raise the height at 16, with strict gain on $(.07,.07005)$. It can only lower the height at 35, with strict loss on $(.06842,.0685)$. These intervals lie inside the respective bins.
+
+At 16 we have $u=s-1/2$ and at 35 we have $u=1/2-s$, so both maps preserve length. The bins are measurable subsets of $(0,1/2]$. The heights are measurable by their formulas and branch tests. Since $s$ stays away from zero, $H_k$ is bounded. The accepted height is at most one. Both heights are therefore Lebesgue integrable. Each nonnegative difference is positive on an interval of positive length, hence has positive integral. Section 2's odds argument applies.
 
 \head{What Lean verifies.}
-Lean 4.37.1 checks the closed rational obstruction, the order argument for both whole bins and the impossibility of a common normalization. It proves the bracket for $E$ from its characterization as the supremum of partial sums of order at least 64. The area proof takes a nonnegative scalar structure, strict area comparison and two ideal unit-bin integrals as hypotheses. For ordinary nonnegative reals, use truncated subtraction. Strict comparison follows by adding a positive step on the witness interval to lower sums. The integral identities follow from Section 2. The conclusion rules out a common multiplier for the accepted areas.
+Lean checks the rational obstruction and derives the bracket for $E$ from the supremum of partial sums of order at least 64. Using Mathlib, it proves integrability in $s$ for every nonnegative $E$. For $E$ in the bracket it proves the strict integral inequalities and excludes a common scale. The target-mass conclusion assumes Section 2's ideal integral identities.
 
-The kernel evaluates the finite sweep over the encoded events, including ordering, overlap limits, component and integer totals. The conversion from root brackets to events, the continuous estimates, the real instance of the analytic hypotheses and the C implementation are outside Lean. Theorems~\ref{th:main}, \ref{th:shift} and~\ref{th:threshold} use analytic arguments and interval computations outside the formalization.
+The kernel checks the event order, overlap limits, component and integer totals. The exponential interpretation, substitutions, retries, conversion of root brackets to events and C implementation are outside Lean. Theorems~\ref{th:main}, \ref{th:shift} and~\ref{th:threshold} use analytic arguments and interval computations outside the formalization.
 
 \newpage
 \section{Prior work and the precise claim}
@@ -474,7 +476,7 @@ Beyond either threshold, use the maximizing rate at the threshold. The critical 
 
 \newpage
 \section*{Reproducibility}
-The \href{https://github.com/formal-audit/lean4-numpy-poisson-rng}{repository} uses Lean 4.37.1 and Python 3. From its root run \code{lake build}, then \code{lake env lean scripts/Audit.lean} and \code{bash scripts/check.sh}. The Python programs are in \code{scripts/}, the Lean library in \code{Poisson/} and the data in \code{docs/data/}. The optional \code{\texttt{-{}-}extras} argument runs the NumPy trace, quadrature, optimization and numerical contact checks.
+The \href{https://github.com/formal-audit/lean4-numpy-poisson-rng}{repository} uses Lean and Mathlib 4.37.1 and Python 3. From its root run \code{lake build}, then \code{lake env lean scripts/Audit.lean} and \code{bash scripts/check.sh}. The Python programs are in \code{scripts/}, the Lean library in \code{Poisson/} and the data in \code{docs/data/}. The optional \code{\texttt{-{}-}extras} argument runs the NumPy trace, quadrature, optimization and numerical contact checks.
 \begin{center}
 \begin{tabular}{ll}
 \toprule
@@ -484,7 +486,8 @@ Global envelope and shift interval & \code{verify.py}, \code{shifts.py}, \code{t
 All biased rates and secondary root count & \code{atlas.py}, \code{audit.py}\\
 Uniform error bounds & \code{extremes.py}\\
 Bin witnesses and scale obstruction & \code{Integer.lean}, \code{Geometry.lean}\\
-Bin inequalities and area comparison & \code{Bins.lean}, \code{Law.lean}, \code{Series.lean}\\
+Bin inequalities and exponential bracket & \code{Bins.lean}, \code{Series.lean}\\
+Lebesgue integrals and normalization & \code{Real.lean}, \code{Area.lean}, \code{Law.lean}\\
 Finite count & \code{events.py}, \code{Sweep.lean}, \code{Events.lean}\\
 \bottomrule
 \end{tabular}

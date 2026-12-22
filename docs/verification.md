@@ -1,10 +1,11 @@
 # Verification
 
-Run from the repository root with Bash, Python 3.12 or later, and the [pinned Lean release](../lean-toolchain). The Lean project uses Std with no package downloads. The core numerical checks require only the Python standard library. Comparator runs on Linux with bubblewrap and an unprivileged user.
+Run from the repository root with Bash, Python 3.12 or later, and the [pinned Lean release](../lean-toolchain). The [Lake manifest](../lake-manifest.json) pins Mathlib v4.37.1 for Lebesgue integration. The cache command downloads precompiled dependencies. The core numerical checks require only the Python standard library. Comparator runs on Linux with bubblewrap and an unprivileged user.
 
 ## Formal proofs
 
 ```sh
+lake exe cache get Mathlib.MeasureTheory.Integral.Bochner.Set Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 lake build
 lake env lean scripts/Audit.lean
 python3 scripts/check_sync.py

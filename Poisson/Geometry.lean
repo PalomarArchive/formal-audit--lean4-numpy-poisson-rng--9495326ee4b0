@@ -1,6 +1,6 @@
 module
 
-public import Poisson.Law
+public import Poisson.Bins
 
 @[expose] public section
 

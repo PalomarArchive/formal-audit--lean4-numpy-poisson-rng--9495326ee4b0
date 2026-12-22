@@ -5,11 +5,12 @@ project:
   description: >-
     NumPy 2.5.4 uses the printed PTRS center shift of 0.43 in Generator.poisson.
     At rates 26 and 26.01 this shift gives incompatible acceptance bounds
-    for bins 16 and 35. At 26.01 the height changes
-    have opposite signs on whole bins and strict signs on explicit
-    subintervals. Given strict area comparison, the accepted areas cannot
-    be proportional to the prescribed areas. Identifying the latter with
-    the scaled target masses rules out a common retry normalization.
+    for bins 16 and 35. At 26.01, for every exponential value in the
+    stated bracket, the prescribed and accepted heights are Lebesgue
+    integrable on their bins. Clipping increases the integral at 16 and
+    decreases it at 35. No common multiplier can give both accepted areas
+    from the prescribed ones. The target-mass conclusion assumes the
+    ideal integral identities from the change of variables.
     A separate finite calculation evaluates the boundary sweep on the
     supplied data. The global rate and shift classifications use interval
     calculations outside Lean.
@@ -67,11 +68,13 @@ status:
     Partial formalization. At 26 the unconditional results concern rational
     root and finite Taylor bounds, bin membership comparisons and exclusion
     of a nonnegative rational multiplier. At 26.01 the obstruction is rational.
-    The pointwise and area theorems quantify over a nonnegative scalar model.
-    They require a bracket for the exponential or its least-upper-bound
-    specification. Strict comparison of bounded functions on each bin is
-    an explicit area hypothesis. The target-mass conclusions require the
-    ideal integral identities. Interpolation uses scaled natural numbers.
+    The pointwise results use a nonnegative scalar model. The area proofs
+    instantiate it on the nonnegative reals and use Lebesgue integrals
+    in s. The prescribed and accepted heights are measurable and
+    integrable for all nonnegative E. Strict comparison uses the exponential
+    bracket or its least-upper-bound specification.
+    The target-mass conclusions require the ideal integral identities.
+    Interpolation uses scaled natural numbers.
     The finite sweep checks the supplied list of tagged ticks, including
     separation, overlap limits and integer totals.
   sorry_count: 0
@@ -84,11 +87,11 @@ automation:
       models: ["GPT-6"]
       framework: Codex CLI 0.178.0
       tool_setup: >-
-        Lean 4.37.1 and Std, kernel reduction of rational comparisons and
+        Lean 4.37.1, Std and Mathlib v4.37.1, kernel reduction of rational comparisons and
         boundary blocks, Comparator, NanoDa and con-ron, Python fixed-point
-        and decimal intervals, Tectonic and formalize-math-paper 4.8.1.
+        and decimal intervals, Tectonic and formalize-math-paper 4.8.1 and 4.8.2.
       cost:
-        wall_time: not tracked across the original development
+        wall_time: 12m 44s for the bin integral proofs and kernel checks, original development untracked
         spend_usd: not tracked
         hardware: local machine
       prompting_notes: Check the manuscript against the proofs and document the evidence for each result.
@@ -97,9 +100,10 @@ automation:
 
 fidelity:
   divergences: >-
-    The formal conclusion is an obstruction to proportionality. Real integration,
-    the exponential interpretation, change of variables and the probabilistic
-    retry argument are external. The sweep evaluates concrete data without
+    The formal conclusion is an obstruction to proportionality of Lebesgue
+    integrals in the s coordinate. The identification of E with the real
+    exponential, the change of variables and the probabilistic retry
+    argument are external. The sweep evaluates concrete data without
     proving that the ticks represent all real roots. Theorems 1, 2 and 3
     of the manuscript, the uniform error bounds, factorial approximation,
     gamma mixture, finite-precision model and executable behavior are outside
@@ -109,6 +113,7 @@ review:
   reviewers:
     - Automated comparison of the bin hypotheses, root brackets and manuscript
     - Automated literature and source-code review of the PTRS precedents
+    - Automated review of the bin coordinates, integrability proofs and normalization hypotheses
   notes: The reviews are automated. No independent human review is claimed.
 
 alignment:
@@ -160,15 +165,20 @@ alignment:
       status: proved
       note: Strict loss on (0.06842, 0.0685).
     - source: "§11, unequal odds"
+      lean: PTRSCertificate.heights_integrable
+      module: Palomar.Solution
+      status: proved
+      note: Lebesgue integrability of the prescribed and accepted heights in bins 16 and 35 for every nonnegative E.
+    - source: "§11, unequal odds"
       lean: PTRSCertificate.area_signs
       module: Palomar.Solution
       status: proved
-      note: Opposite strict area inequalities given ExpBox and StrictArea.
+      note: Opposite strict inequalities between the bin integrals given ExpBox.
     - source: "§11, unequal odds"
       lean: PTRSCertificate.no_common_scale
       module: Palomar.Solution
       status: proved
-      note: Nonproportional areas under the comparison hypotheses.
+      note: No common scale relates the prescribed and accepted integrals given ExpBox.
     - source: "§11, unequal odds"
       lean: PTRSCertificate.wrong_returned_law
       module: Palomar.Solution
@@ -188,7 +198,7 @@ alignment:
       lean: PTRSCertificate.wrong_law_of_series
       module: Palomar.Solution
       status: proved
-      note: Target-mass obstruction given ExpSeries, StrictArea and ideal area identities.
+      note: Target-mass obstruction given ExpSeries and the ideal integral identities.
     - source: "§3, clipping comparison"
       lean: PTRSCertificate.no_loss
       module: Palomar.Solution

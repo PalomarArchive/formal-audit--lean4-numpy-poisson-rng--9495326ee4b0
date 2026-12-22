@@ -3,6 +3,7 @@ module
 public meta import Lean.Elab.Command
 import all Palomar.Solution
 import all Poisson
+import all Poisson.Area
 import all Poisson.Bins
 import all Poisson.Constants
 import all Poisson.Defs
@@ -11,6 +12,7 @@ import all Poisson.Geometry
 import all Poisson.Integer
 import all Poisson.Law
 import all Poisson.Order
+import all Poisson.Real
 import all Poisson.Series
 import all Poisson.Sweep
 
@@ -32,6 +34,7 @@ meta def compared : List Name :=
    ``PTRSCertificate.low_strict,
    ``PTRSCertificate.high_ok,
    ``PTRSCertificate.high_strict,
+   ``PTRSCertificate.heights_integrable,
    ``PTRSCertificate.area_signs,
    ``PTRSCertificate.no_common_scale,
    ``PTRSCertificate.wrong_returned_law,

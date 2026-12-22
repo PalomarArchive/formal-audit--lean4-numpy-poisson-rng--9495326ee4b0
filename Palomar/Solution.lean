@@ -7,7 +7,8 @@ public import Poisson
 @[expose] public section
 
 namespace PTRSCertificate
-open PTRS Scalar
+open PTRS Scalar MeasureTheory
+open scoped NNReal
 
 variable {R : Type} [Scalar R]
 
@@ -80,26 +81,33 @@ theorem high_strict {E s : R} (he : ExpBox E) (l : rat 6842 100000 < s)
     (r : s < rat 685 10000) : high s ∧ accept 35 E s < H 35 E s :=
   PTRS.high_strict he l r
 
-/-- Strict area comparison gives a gain at 16 and a loss at 35. -/
-theorem area_signs {E : R} (he : ExpBox E) {A B : (R → R) → R}
-    (ha : StrictArea low A) (hb : StrictArea high B) :
-    A (H 16 E) < A (accept 16 E) ∧ B (accept 35 E) < B (H 35 E) :=
-  PTRS.area_signs he ha hb
+/-- The prescribed and implemented heights are Lebesgue integrable in their bins. -/
+theorem heights_integrable (E : ℝ≥0) :
+    (IntegrableOn (height (H 16 E)) (binSet low) ∧
+     IntegrableOn (height (accept 16 E)) (binSet low)) ∧
+    (IntegrableOn (height (H 35 E)) (binSet high) ∧
+     IntegrableOn (height (accept 35 E)) (binSet high)) :=
+  PTRS.heights_integrable E
 
-/-- The accepted areas cannot be proportional to the ideal areas. -/
-theorem no_common_scale {E : R} (he : ExpBox E) {A B : (R → R) → R}
-    (ha : StrictArea low A) (hb : StrictArea high B) :
-    ¬ ∃ c : R, A (accept 16 E) = c * A (H 16 E) ∧ B (accept 35 E) = c * B (H 35 E) :=
-  PTRS.no_common_scale he ha hb
+/-- The shortcut increases the area at 16 and the cap decreases it at 35. -/
+theorem area_signs {E : ℝ≥0} (he : ExpBox E) :
+    binArea low (H 16 E) < binArea low (accept 16 E) ∧
+    binArea high (accept 35 E) < binArea high (H 35 E) :=
+  PTRS.area_signs he
+
+/-- The accepted areas cannot be proportional to the prescribed areas. -/
+theorem no_common_scale {E : ℝ≥0} (he : ExpBox E) :
+    ¬ ∃ c : ℝ≥0, binArea low (accept 16 E) = c * binArea low (H 16 E) ∧
+                 binArea high (accept 35 E) = c * binArea high (H 35 E) :=
+  PTRS.no_common_scale he
 
 /-- Substitution of the ideal masses rules out a common normalization to the target. -/
-theorem wrong_returned_law {E : R} (he : ExpBox E) {A B : (R → R) → R}
-    (ha : StrictArea low A) (hb : StrictArea high B)
-    (ideal16 : A (H 16 E) = emb (factor 16) / E)
-    (ideal35 : B (H 35 E) = emb (factor 35) / E) :
-    ¬ ∃ c : R, A (accept 16 E) = c * (emb (factor 16) / E) ∧
-               B (accept 35 E) = c * (emb (factor 35) / E) :=
-  PTRS.wrong_returned_law he ha hb ideal16 ideal35
+theorem wrong_returned_law {E : ℝ≥0} (he : ExpBox E)
+    (ideal16 : binArea low (H 16 E) = emb (factor 16) / E)
+    (ideal35 : binArea high (H 35 E) = emb (factor 35) / E) :
+    ¬ ∃ c : ℝ≥0, binArea low (accept 16 E) = c * (emb (factor 16) / E) ∧
+                 binArea high (accept 35 E) = c * (emb (factor 35) / E) :=
+  PTRS.wrong_returned_law he ideal16 ideal35
 
 /-- Every partial sum from order 64 onward lies below the upper endpoint. -/
 theorem series_le_hi (n : Nat) (h : 64 ≤ n) : ¬ Q.below eHi (series n) :=
@@ -109,14 +117,13 @@ theorem series_le_hi (n : Nat) (h : 64 ≤ n) : ¬ Q.below eHi (series n) :=
 theorem exp_box_of_series {E : R} (e : ExpSeries E) : ExpBox E :=
   PTRS.exp_box_of_series e
 
-/-- The supremum specification suffices in place of the numerical bracket. -/
-theorem wrong_law_of_series {E : R} (e : ExpSeries E) {A B : (R → R) → R}
-    (ha : StrictArea low A) (hb : StrictArea high B)
-    (ideal16 : A (H 16 E) = emb (factor 16) / E)
-    (ideal35 : B (H 35 E) = emb (factor 35) / E) :
-    ¬ ∃ c : R, A (accept 16 E) = c * (emb (factor 16) / E) ∧
-               B (accept 35 E) = c * (emb (factor 35) / E) :=
-  PTRS.wrong_law_of_series e ha hb ideal16 ideal35
+/-- The supremum specification supplies the exponential bracket. -/
+theorem wrong_law_of_series {E : ℝ≥0} (e : ExpSeries E)
+    (ideal16 : binArea low (H 16 E) = emb (factor 16) / E)
+    (ideal35 : binArea high (H 35 E) = emb (factor 35) / E) :
+    ¬ ∃ c : ℝ≥0, binArea low (accept 16 E) = c * (emb (factor 16) / E) ∧
+                 binArea high (accept 35 E) = c * (emb (factor 35) / E) :=
+  PTRS.wrong_law_of_series e ideal16 ideal35
 
 /-- A larger admissible height rules out a loss. -/
 theorem no_loss {l u h good : R} (a : h ≤ good) (b : good ≤ u) :

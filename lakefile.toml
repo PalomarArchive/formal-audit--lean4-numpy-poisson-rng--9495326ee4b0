@@ -3,6 +3,11 @@ version = "1.0.0"
 keywords = ["math"]
 defaultTargets = ["Poisson", "Palomar"]
 
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
 [[lean_lib]]
 name = "Poisson"
 

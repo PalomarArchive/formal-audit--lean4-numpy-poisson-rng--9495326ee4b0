@@ -66,11 +66,13 @@ theorem exp_box_of_series {E : R} (e : ExpSeries E) : ExpBox E := by
   intro n h
   exact not_lt_le (fun z => series_le_hi n h ((ltQ _ _).mp z))
 
-theorem wrong_law_of_series {E : R} (e : ExpSeries E) {A B : (R → R) → R}
-    (ha : StrictArea low A) (hb : StrictArea high B)
-    (ideal16 : A (H 16 E) = emb (factor 16) / E)
-    (ideal35 : B (H 35 E) = emb (factor 35) / E) :
-    ¬ ∃ c : R, A (accept 16 E) = c * (emb (factor 16) / E) ∧
-               B (accept 35 E) = c * (emb (factor 35) / E) :=
-  wrong_returned_law (exp_box_of_series e) ha hb ideal16 ideal35
+open scoped NNReal
+
+/-- The supremum specification supplies the exponential bracket. -/
+theorem wrong_law_of_series {E : ℝ≥0} (e : ExpSeries E)
+    (ideal16 : binArea low (H 16 E) = emb (factor 16) / E)
+    (ideal35 : binArea high (H 35 E) = emb (factor 35) / E) :
+    ¬ ∃ c : ℝ≥0, binArea low (accept 16 E) = c * (emb (factor 16) / E) ∧
+                 binArea high (accept 35 E) = c * (emb (factor 35) / E) :=
+  wrong_returned_law (exp_box_of_series e) ideal16 ideal35
 end PTRS

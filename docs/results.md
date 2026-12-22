@@ -98,9 +98,22 @@ The [Solution](../Palomar/Solution.lean) uses the namespace `PTRSCertificate`. T
 | `root_correct`, `obstruction_arithmetic` | [Constants](../Poisson/Constants.lean) and [Geometry](../Poisson/Geometry.lean) check $5.1^2=26.01$, bin membership and $W_{16}(0.07002)<v W_{35}(0.06845)$ by cross multiplication. Here $W_k=(\lambda^k/k!)(b+a/s^2)$. |
 | `no_vertical_repair` | [Law](../Poisson/Law.lean) rules out any positive scalar satisfying both height constraints at those coordinates. |
 | `low_ok`, `low_strict`, `high_ok`, `high_strict` | [Bins](../Poisson/Bins.lean) proves the signs on whole bins at 26.01 and strict inequalities on $(0.07,0.07005)$ and $(0.06842,0.0685)$ given `ExpBox`. |
-| `area_signs`, `no_common_scale`, `wrong_returned_law` | [Law](../Poisson/Law.lean) and [Order](../Poisson/Order.lean) use `StrictArea` for each bin. The target-mass conclusion takes the ideal area equations as additional hypotheses. |
-| `series_le_hi`, `exp_box_of_series`, `wrong_law_of_series` | [Series](../Poisson/Series.lean) bounds the rational partial sums for $n\ge64$ at 26.01. If $E$ is their supremum, it satisfies `ExpBox`. The area hypotheses remain explicit. |
+| `heights_integrable` | [Area](../Poisson/Area.lean) proves Lebesgue integrability of the prescribed and accepted heights in bins 16 and 35 for every nonnegative $E$. |
+| `area_signs`, `no_common_scale`, `wrong_returned_law` | [Law](../Poisson/Law.lean) and [Order](../Poisson/Order.lean) use strict inequalities between the integrals to exclude a common multiplier. The target-mass conclusion assumes the ideal integral identities. |
+| `series_le_hi`, `exp_box_of_series`, `wrong_law_of_series` | [Series](../Poisson/Series.lean) bounds the rational partial sums for $n\ge64$ at 26.01. If $E$ is their supremum, it satisfies `ExpBox`. The ideal integral identities then give the target-mass obstruction. |
 | `no_loss`, `no_gain`, `floor_between`, `interpolated_height` | [Geometry](../Poisson/Geometry.lean) gives one-sided clipping comparisons and floor interpolation for natural numerators on a common grid with span less than one unit. |
 | `atlas_sweep` | [Sweep](../Poisson/Sweep.lean) and [Events](../Poisson/Events.lean) evaluate a fold over the literal list. The final state records active bins, starts, components, integer total, last integer, simultaneous overlap and validity. |
 
-The [scalar interface](../Poisson/Defs.lean) models nonnegative quantities with truncated subtraction. `StrictArea` requires strict comparison for bounded functions ordered throughout a bin with a uniform gap on an open subinterval. The ideal area equations use substitution on a unit bin. Lean does not construct the real integral or random process. The [event encoder](../scripts/events.py) connects CSV brackets to ticks outside Lean. The formal sweep does not prove the analytic localization or the correctness of the root enclosures.
+### Bin integrals at rate 26.01
+
+[Real](../Poisson/Real.lean) instantiates the [scalar laws](../Poisson/Defs.lean) on the nonnegative reals with truncated subtraction. For a bin predicate $B$, `binArea B f` integrates the real value of $f$ over the nonnegative real coordinates $s$ satisfying $B$. On bin 16 the inverse coordinate map is $u=s-1/2$, and on bin 35 it is $u=1/2-s$. Both preserve length, so these integrals give the areas in the proposal coordinate.
+
+The bins are measurable subsets of $(0,1/2]$. Arithmetic and measurable branch tests give measurable heights. Since $s>0.055$ at 16 and $s>0.067$ at 35, monotonicity bounds the prescribed heights by their values at those lower endpoints. The accepted heights are at most one. These bounds on sets of finite measure give integrability.
+
+The [strict comparison proof](../Poisson/Area.lean) applies only to integrable heights. For $E$ in the bracket, $T-H$ at 16 and $H-T$ at 35 are nonnegative on their bins and positive throughout the respective witness intervals. Each difference has support of positive measure in its bin, so its integral is positive. Linearity gives the strict inequalities between the bin integrals.
+
+The [manuscript](paper/main.pdf#page=11) identifies $E$ with $e^{26.01}$. [Section 2](paper/main.pdf#page=2) derives the ideal integral identities by substitution on a unit bin and sums over retries. These steps are outside Lean.
+
+### Boundary data
+
+The [event encoder](../scripts/events.py) connects CSV brackets to ticks outside Lean. The formal sweep does not prove the analytic localization or the correctness of the root enclosures.

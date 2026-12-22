@@ -27,7 +27,12 @@ require(
     "Challenge exceeds the Palomar source limits",
 )
 require(
-    re.findall(r"^(?:public )?import (.*)$", challenge, re.MULTILINE) == ["Std"],
+    re.findall(r"^(?:public )?import (.*)$", challenge, re.MULTILINE)
+    == [
+        "Std",
+        "Mathlib.MeasureTheory.Integral.Bochner.Set",
+        "Mathlib.MeasureTheory.Measure.Lebesgue.Basic",
+    ],
     "Check the Challenge imports",
 )
 
@@ -74,8 +79,9 @@ require(
     "Import every proof module in scripts/Audit.lean",
 )
 
-defs = read("Poisson/Defs.lean").split("@[expose] public section", 1)[1].strip()
-require(defs in challenge, "Check the shared definitions against Poisson/Defs.lean")
+for path in ("Poisson/Defs.lean", "Poisson/Real.lean"):
+    defs = read(path).split("@[expose] public section", 1)[1].strip()
+    require(defs in challenge, f"Check the shared definitions against {path}")
 sweep = (
     read("Poisson/Sweep.lean")
     .split("namespace PTRS.Sweep", 1)[1]

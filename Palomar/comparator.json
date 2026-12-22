@@ -12,6 +12,7 @@
     "PTRSCertificate.low_strict",
     "PTRSCertificate.high_ok",
     "PTRSCertificate.high_strict",
+    "PTRSCertificate.heights_integrable",
     "PTRSCertificate.area_signs",
     "PTRSCertificate.no_common_scale",
     "PTRSCertificate.wrong_returned_law",

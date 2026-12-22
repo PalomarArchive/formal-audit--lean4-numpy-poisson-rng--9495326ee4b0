@@ -56,6 +56,8 @@ class Scalar (R : Type) extends LE R, LT R, Add R, Sub R, Mul R, Div R where
   assoc : ∀ a b c : R, (a*b)*c = a*(b*c)
   posMul : ∀ {a b c : R}, a < b → emb (q 0) < c → a*c < b*c
 
+attribute [instance low] Scalar.toLE Scalar.toLT Scalar.toAdd Scalar.toSub Scalar.toMul Scalar.toDiv
+
 open Scalar
 variable {R : Type} [Scalar R]
 
@@ -161,17 +163,6 @@ def displacementQ (s : Q) : Q :=
 
 /-- Derivative at a rational s. -/
 def slopeQ (s : Q) : Q := bQ.plus (aQ.ratio (s.times s))
-
-/-- Existence of a finite upper bound on B. -/
-def BoundedOnBin (B : R → Prop) (f : R → R) : Prop :=
-  ∃ C : R, ∀ s, B s → f s ≤ C
-
-/-- A uniform gap on an open subinterval makes area comparison strict. -/
-def StrictArea (B : R → Prop) (A : (R → R) → R) : Prop :=
-  ∀ f g : R → R, BoundedOnBin B f → BoundedOnBin B g →
-    (∀ s, B s → f s ≤ g s) →
-    (∃ l r u v : R, l < r ∧ u < v ∧
-      ∀ s, l < s → s < r → B s ∧ f s ≤ u ∧ v ≤ g s) → A f < A g
 
 /-- Unscaled Poisson weight times the proposal derivative. -/
 def W (k : Nat) (s : R) := emb (weight k) * jac s

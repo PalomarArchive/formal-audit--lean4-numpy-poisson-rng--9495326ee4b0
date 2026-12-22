@@ -28,7 +28,7 @@ Reject negative candidates. For $s\ge0.07$ the shortcut accepts $V\le v$. For $s
 
 ## Results
 
-The manuscript combines analytic arguments with reproducible interval calculations. **Lean verifies part of the argument.** The [Challenge](Palomar/Challenge.lean) states the formal results and the [Solution](Palomar/Solution.lean) proves them. The global classification, real integrals and floating-point analysis are outside Lean.
+The manuscript combines analytic arguments with reproducible interval calculations. **Lean verifies part of the argument.** The [Challenge](Palomar/Challenge.lean) states the formal results and the [Solution](Palomar/Solution.lean) proves them. At rate $26.01$, Lean checks the inequalities between Lebesgue integrals for every $E$ in the exponential bracket. The target-mass conclusion assumes the ideal bin identities. The global classification and floating-point analysis are outside Lean.
 
 | Manuscript result | Conclusion | Evidence |
 | --- | --- | --- |
@@ -48,7 +48,8 @@ The names below belong to `PTRSCertificate`. [Formal hypotheses and source map](
 | `integer_witness`, `no_rational_scale` | Rational inequalities at 26 place the samples in their bins and exclude every nonnegative rational multiplier. |
 | `root_correct`, `obstruction_arithmetic`, `no_vertical_repair` | At $26.01=5.1^2$ the shortcut and cap impose incompatible restrictions on any positive multiplier. |
 | `low_ok`, `low_strict`, `high_ok`, `high_strict` | Given the exponential bracket, the height errors have fixed signs throughout their bins and strict signs on explicit subintervals. |
-| `area_signs`, `no_common_scale`, `wrong_returned_law` | Strict area comparison gives opposite mass errors. With the ideal integral identities, no common scale matches both target masses. |
+| `heights_integrable` | The prescribed and accepted heights are Lebesgue integrable in bins 16 and 35. |
+| `area_signs`, `no_common_scale`, `wrong_returned_law` | Clipping increases the integral at 16 and decreases it at 35. With the ideal integral identities, no common scale matches both target masses. |
 | `series_le_hi`, `exp_box_of_series`, `wrong_law_of_series` | Bounds on partial sums from order 64 imply the bracket under a supremum hypothesis and yield the conditional odds obstruction. |
 | `no_loss`, `no_gain`, `floor_between`, `interpolated_height` | Clipping comparisons and interpolation of admissible heights for shifts on a common grid. |
 | `atlas_sweep` | The listed event codes pass the order and overlap tests and give the reported component and integer totals. |
@@ -56,7 +57,7 @@ The names below belong to `PTRSCertificate`. [Formal hypotheses and source map](
 ## Proof outline
 
 1. Compare the [heights in bins 16 and 35](Poisson/Bins.lean). In each bin the derivative decreases with $s$. The endpoint bounds rule out an error in the opposite direction.
-2. Integrate the strict inequalities. If both accepted areas were proportional to the ideal ones, the [common multiplier](Poisson/Law.lean) would have to be both above and below one.
+2. [Prove integrability](Poisson/Area.lean) from measurability and bounds on each bin. The strict inequalities hold on intervals of positive length, so the accepted integrals would require a [common multiplier](Poisson/Law.lean) both above and below one.
 3. Use the [valid table shift](scripts/verify.py) to locate possible errors near bin edges. Consecutive Poisson probabilities determine their signs. [Isolate the roots](scripts/atlas.py), [check them by curvature](scripts/audit.py) and [sweep the encoded boundaries](Poisson/Sweep.lean).
 4. For other shifts, interpolation reduces the problem to endpoint checks. The limiting contacts occur in [bins 33 and 327](scripts/thresholds.py).
 
@@ -66,9 +67,10 @@ The names below belong to `PTRSCertificate`. [Formal hypotheses and source map](
 
 ## Verification
 
-The proofs use Lean 4.37.1 and Std. The certificate programs use the Python standard library. Run from the repository root. [Verification guide](docs/verification.md)
+The proofs use Lean 4.37.1 and Mathlib v4.37.1. The certificate programs use the Python standard library. Run from the repository root. [Verification guide](docs/verification.md)
 
 ```sh
+lake exe cache get Mathlib.MeasureTheory.Integral.Bochner.Set Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 lake build
 bash scripts/check.sh
 lake env lean scripts/Audit.lean
